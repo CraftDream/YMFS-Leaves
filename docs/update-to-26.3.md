@@ -186,4 +186,8 @@ FAILURE: ... Failed to apply patches
 | 0007-Leaves-Fakeplayer | ⏳ 巨型补丁：23 文件 / ~50 hunk，需多轮 |
 | 0008 … 0143 | ⏳ 待续（逐个 grind） |
 
+> 加速尝试：对 0007 用 GNU `patch --fuzz=2` 可自动套上大部分 hunk（32 文件变化），但仍剩 ~20 文件 / ~30 hunk 需人工；且 fuzzy 对深层类（`ServerPlayer`/`LivingEntity`/`ItemStack`）有错位风险，须逐处核对。结论：0007 这类巨型补丁应用 `git apply --reject` + 逐 hunk 核对、分多轮完成，不能靠 fuzz 一把梭。
+>
+> 规模判断：接下来**必需**的 0007 本身 23 文件/50 hunk，其后还有 136 个补丁（含更多类似巨型项）+ paper-server 17 + 自有代码适配 + 出包。即使每轮稳定推进，也远超 40 轮预算；这是 Leaves 团队级、且依赖尚不存在的 26.3 版 leavesweight 的数周移植，无法在单一自动会话内产出可编译整包。已完成并逐补丁提交的部分（版本/工具链、Paper-API 9/9、单文件 build patch 2/2、反编译、minecraft 6/143）在 `upgrade/26.3` 分支，可回滚、可持续接续。
+
 典型 26.3 漂移点（重锚时遇到）：`catch (Throwable t)`、`PushReaction.IMMOVEABLE`（原 `BLOCK`）、`CrashReport report`、lambda 参数 `newResources`、`// Paper end - Expose entity id counter` 注释消失、`ServerLevel.getLevelData()` 等。
