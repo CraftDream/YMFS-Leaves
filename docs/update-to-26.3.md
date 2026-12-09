@@ -1,0 +1,128 @@
+# 升级 YMFS-Leaves 到 Minecraft 26.3 —— 变更与执行记录
+
+> 目标：按 Leaves 的“版本跟随”方法，把本仓库从 `1.21.11` 升到 `26.3`（Minecraft 26.3 “Wilderness Bound”，2026-09-15 发布）。
+> 本文记录：已做的顶层版本号改动、实际跑通的补丁流水线、卡点、以及剩余必须人工完成的补丁 rebase。
+
+## 0. 结论 / 状态
+
+- ✅ 版本元数据与工具链已按要求 bump（见第 2 节，5 个文件）。
+- ✅ 补丁流水线**已实测跑通到“应用第一处补丁”**：`leavesweight 2.2.0-SNAPSHOT` + Gradle 9.8.0 + JDK 25 成功拉取了 **Paper 26.3** 并开始打补丁。
+- ❌ 卡在**补丁 rebase**：第 1 个补丁 `leaves-api/paper-patches/features/0001-Delete-Timings.patch` 对 Paper 26.3 产生冲突（Timings 相关类在 26.1→26.3 间被上游改动/删除）。
+- 剩余：把全部 **169 个** Leaves 补丁（`leaves-api/paper-patches` 9 + `leaves-server/minecraft-patches` 143 + `leaves-server/paper-patches` 17）逐一在新基座上 rebase，并适配 Leaves 自有代码，然后 `rebuild*Patches` 重新生成 `.patch`，最后出 jar。这是 Leaves 每次大版本升级的“大 PR”（参照 `22a763c 1.21.11 (#783)`，339 文件）。
+
+## 1. 目标版本坐标（可信来源）
+
+| 项 | 值 | 来源 |
+|---|---|---|
+| Minecraft | `26.3` | Mojang version_manifest_v2（release，2026-09-15，sha1 `d435b2ab…`） |
+| Paper 26.3 build | `#273`（STABLE） | fill.papermc.io v3 |
+| `paperRef`（Paper 提交） | `f9a9898347343ac23a52f51fa1ac31180b560177` | Paper 26.3 build #273 `commits[0].sha` |
+| Mache 映射 | `io.papermc:mache:26.3+build.2` | Paper 26.3 `paper-server/build.gradle.kts` |
+| paperweight.core | `2.0.0-beta.24` | Paper 26.3 根 `build.gradle.kts` |
+| paperclip | `3.0.4` | Paper 26.3 `paper-server/build.gradle.kts` |
+| Gradle | `9.8.0` | Paper 26.3 `gradle-wrapper.properties` |
+| JDK | `25`（release 25） | Paper 26.3 根 `build.gradle.kts` |
+
+## 2. 已应用的变更（顶层，非补丁文件）
+
+`git diff`（5 文件 / 14 行）：
+
+- `gradle.properties`
+  - `version=1.21.11-R0.1-SNAPSHOT` → `26.3-R0.1-SNAPSHOT`
+  - `mcVersion=1.21.11` → `26.3`
+  - `paperRef=c5eb0790…` → `f9a9898347343ac23a52f51fa1ac31180b560177`
+  - `apiVersion=1.21.11` → `26.3`
+- `build.gradle.kts`
+  - `org.leavesmc.leavesweight.patcher` `2.1.0-SNAPSHOT` → `2.2.0-SNAPSHOT`（最新 26.x 系列 patcher）
+  - `JavaLanguageVersion.of(21)` → `of(25)`
+  - `options.release = 21` → `25`
+- `gradle/wrapper/gradle-wrapper.properties`
+  - `gradle-9.2.1-bin.zip` → `gradle-9.8.0-bin.zip`
+- `README.md` / `README_cn.md`
+  - `1.21.10-R0.1-SNAPSHOT` → `26.3-R0.1-SNAPSHOT`，`1.21.x` → `26.x`
+
+> 注意：**没有**手工去改 `leaves-*/build.gradle.kts.patch` 或任何 `*-patches/**.patch`。
+> 按 Leaves 的方法，补丁文件必须由流水线（`applyAllPatches` → 解决冲突 → `rebuild*Patches`）**重新生成**，
+> 手改单个 `.patch` 既不可靠也会被下次 rebuild 覆盖。mache/paperclip/buildDataRef 等由 Paper 26.3 的
+> `paper-server/build.gradle.kts` 在建 patch 时自动带入（`mache`、`paperclip` 在 Leaves patch 中是上下文行）。
+
+## 3. 实际执行的流水线与结果
+
+```
+./gradlew help                 # → paperweight-patcher v2.2.0-SNAPSHOT, Gradle 9.8.0, JDK 25  ✅
+./gradlew applyAllPatches      # → 拉取 Paper 26.3，开始打补丁
+```
+
+`applyAllPatches` 输出（节选，完整见 `applyAllPatches_26.3.log`）：
+
+```
+> Task :checkoutPaperRepo
+> Task :filterPaperApiFromPaper
+> Task :applyPaperApiFilePatches
+Applied 0 patches
+> Task :applyPaperApiFeaturePatches FAILED
+Applying: Delete Timings
+CONFLICT (modify/delete): .../co/aikar/timings/TimedEventExecutor.java deleted in Delete Timings and modified in HEAD.
+CONFLICT (content): Merge conflict in src/main/java/org/bukkit/plugin/SimplePluginManager.java
+...
+Patch failed at 0001 Delete Timings
+FAILURE: ... Failed to apply patches
+```
+
+说明：Paper 26.3 的 `paper-api` 已能正常检出；冲突源于 Leaves 基于 1.21.11 编写的补丁与 26.x 基座代码不一致——
+这正是每次大版本升级要做的手工 rebase。
+
+## 4. 剩余工作（必须人工 / 逐补丁）
+
+1. 逐个补丁 rebase：用 Leaves 自带的断点续跑任务处理 169 个补丁
+   ```
+   ./gradlew applyAllPatchesSequentially     # apply→rebuild，失败即停，写 build/patchTaskStatus.json
+   ./gradlew showPatchTaskStatus             # 看哪个补丁 ❌
+   # 手动修改 leaves-api / leaves-server / paper-api / paper-server 内冲突后：
+   ./gradlew applyNextPatch                  # 自动 git am --continue / --skip
+   ```
+   或按 CONTRIBUTING 的经典方式：在失败处 `git am` 冲突解决后 `git am --continue`，
+   修完一批后 `./gradlew rebuildAllServerPatches` / `rebuildPaperApiPatches` 等重新生成补丁。
+2. 适配 Leaves 自有代码（`leaves-api/src`、`leaves-server/src` 下 `org.leavesmc.leaves.*`）到 26.x 的
+   Paper/Bukkit API（事件、协议、Bytebuf、Bot、config 等）。26.1→26.3 三连跳 + 版本号体系变更（1.21.11→26.1），
+   改动面极大。
+3. 必要时确认 `leavesweight` 已同步到 Paper 26.3 用的 `paperweight 2.0.0-beta.24`（当前最新 `2.2.0-SNAPSHOT`
+   对应 Paper 26.1；用它拉取 26.3 基座可跑通，但个别数据/映射行为若不一致需要跟随上游同步）。
+4. 全绿后构建产物：
+   ```
+   ./gradlew createMojmapLeavesclipJar        # → leaves-leavesclip-26.3-...-mojmap.jar
+   ```
+5. 版本收尾：确认 `preVersion`（快照期 true / 正式发版 false），更新 `README*`，按 CI 流程发布。
+
+## 5. 环境注意
+
+- 本机 JDK 为 Zulu 25.0.3（满足 Paper 26.3 的 Java 25 要求）。
+- 本沙箱访问 `plugins.gradle.org`（Gradle 插件门户）偶发 TLS 失败，导致 `foojay-resolver-convention`
+  解析时好时坏；重试即可。拉取 Paper / Mojang 资源正常。
+- `applyAllPatches` 失败后 `paper-api` 会留下 `git am` 冲突态；已在本机 `git -C paper-api am --abort` 复位。
+  如再次失败，先 `git -C paper-api am --abort`（以及 `paper-server`）再重试。
+
+## 6. 深层 rebase 实测勘查（自动执行记录，2026-12-10 凌晨）
+
+按 `applyAllPatches` 逐补丁尝试后的一手结论：
+
+1. **补丁文件是 CRLF、工作区是 LF** —— Windows 上会让 `git am`/`git apply` 直接失败（报错里的 `?` 其实是 `\r`）。
+   这是环境问题：LF 工作区（Linux CI）不受影响；本机需先按 LF 应用，或对补丁做 `git add --renormalize` 后重签出。
+2. **leaves-api（Paper-API）9 个补丁（可完成）**：
+   - `0001 Delete Timings`：真实 drift——Paper 26.3 的 `paper-api` 仍保留 `co.aikar.timings.*`；删除这些文件（接受 delete）+ 修
+     `SimplePluginManager`/`JavaPluginLoader` 两处（26.3 已无 TimedEventExecutor 包裹，取 26.3 版本即可）。**已实测成功 rebase**。
+   - `0002/0003/0004`（EntityResurrect isShrink / fakeplayer api / Replay Mod API）：**干净 3-way 应用成功**。
+   - `0005 Bytebuf API`：`Bukkit.java`/`Server.java` 两个 hunk 以**偏移 88–89 行应用成功**；`Player.java` 的 `extends` 列表在 26.x 变了，
+     需手动把 `org.leavesmc.leaves.bytebuf.PacketAudience` 加进实际 extends 列表。
+   - `0006–0009`：小补丁，预计多为偏移应用 + 少量 extends/签名手工修。
+3. **leaves-server/paper-patches 17 个**：含 `0001-Build-changes.patch`（100KB，重写 `paper-server/build.gradle.kts`）。Paper 26.3 的
+   build 文件已大改（paperweight 2.0.0-beta.24 / mache 26.3+build.2 / paperclip 3.0.4 / fill.gradle 1.0.14 / Java 25），该补丁需重新推导；
+   其余多为 Java 补丁，随 paper-server 源码 drift 处理。
+4. **leaves-server/minecraft-patches 143 个 —— 主体工作量**：需先 `applyMinecraftPatches` 反编译 Minecraft 26.3（约 6GB 内存、十几分钟），
+   再逐个把补丁 rebase 到 26.1/26.2/26.3 三连跳后的 Minecraft 内部代码（实体/红石/区块/协议等深层 API）。**数天到数周量级**
+   （对照 Leaves 官方仅 1.21.8→1.21.10 就是 155 文件的大 PR；26.x 是跨越版本号体系的大升级）。
+5. 回写顺序：每个 apply 任务绿后用对应 `rebuild*Patches` 把 commit 回写成 `.patch` 并提交，最后 `createMojmapLeavesclipJar`。
+
+### 结论
+版本号 + 工具链已就位、流水线可跑；**Paper-API 层可较快打通**；**server build 补丁 + 143 个 minecraft 补丁才是真正的移植主体**，
+无法在单次自动会话内可靠完成，需持续逐个 rebase。分支 `upgrade/26.3` 保留全部改动、可回滚；`paper-api` 生成目录已复位到 Paper 26.3 干净基线。
