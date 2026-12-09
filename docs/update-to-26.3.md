@@ -154,3 +154,12 @@ FAILURE: ... Failed to apply patches
   - 生成的 `leaves-server/build.gradle.kts` 现可通过配置，含 `forks.register("leaves")`、`project(":leaves-api")`、zstd/lz4、`createLeavesConfig`、`runLeavesclip`、`Brand-Name=Leaves` 等。
 
 **剩余**：`applyMinecraftPatches`（反编译 Minecraft 26.3 + rebase 143 个 minecraft 补丁）→ `applyPaperServerPatches`（17）→ 适配 `leaves-*` 自有代码 → `createLeavesclipJar` 出包 + 更新 CI。
+
+## 9. 进度更新（第 4 轮）— Minecraft 层
+
+- `:leaves-server:applyMinecraftPatches` 已实测跑通 **反编译 + mache/AT 安装**（约 6m26s：`collectLeavesATsFromPatches` / `mergeLeavesATs` / `runLeavesSetup` 均 OK，`applyMinecraftSourcePatches` applied 0，`applyMinecraftFilePatches` OK）。反编译产物缓存在
+  `.gradle/caches/paperweight/upstreams/server-work/paper`（`src/minecraft/java` 同时含 `net/minecraft` 与 `ca/spottedleaf`，18 个 `net/minecraft` 子包）。
+- 卡在 `minecraft-patches/features/0001-Build-changes`（第一个 feature 补丁）。它本身非常小（`PaperHooks` `final`→非 final、`MinecraftServer` 引导 URL + `getServerModName`、`DedicatedServer` metrics 移位、Gui 引导 URL），但 26.x 里
+  `Moonrise PaperHooks` / `MinecraftServer` / `DedicatedServer` 代码漂移，`git am --3way` 因 shallow checkout 缺 base blob 无法回退 → 失败。
+- **minecraft feature 补丁是标准 `@@` 格式**（可用 `git apply` 偏移应用），但**没有 fuzzy 变体**（只有 source/file 补丁有 `...Fuzzy` / `applyOrMoveMinecraftSourcePatches`）；143 个必须逐个 `git am` + 人工解决冲突，再 `rebuildMinecraftFeaturePatches`。
+- 结论：这 **143 个深层补丁的逐个 rebase 是数周级主体工作量**——正是 Leaves 官方都尚未做（上游仍停在 1.21.11）、且需要真正 26.3 版 `leavesweight` 才能干净完成的部分；无法在单次自动会话内可靠完成。其余层（版本/工具链/Paper-API/单文件 build patch/反编译）均已就绪并提交。
