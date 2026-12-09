@@ -125,4 +125,22 @@ FAILURE: ... Failed to apply patches
 
 ### 结论
 版本号 + 工具链已就位、流水线可跑；**Paper-API 层可较快打通**；**server build 补丁 + 143 个 minecraft 补丁才是真正的移植主体**，
-无法在单次自动会话内可靠完成，需持续逐个 rebase。分支 `upgrade/26.3` 保留全部改动、可回滚；`paper-api` 生成目录已复位到 Paper 26.3 干净基线。
+无法在单次自动会话内可靠完成，需持续逐个 rebase。分支 `upgrade/26.3` 保留全部改动、可回滚。
+
+## 7. 进度更新（自动执行，第 2 轮）
+
+**Paper-API 层（`leaves-api/paper-patches`，9 个补丁）已完成 rebase + rebuild，并提交到分支 `upgrade/26.3`：**
+- `0001 Delete Timings`：删除全部 timings 类 + 修 `SimplePluginManager`/`JavaPluginLoader`（26.3 已无 `TimedEventExecutor` 包裹，取 26.3 版本）→ ✅
+- `0002 / 0003 / 0004`：干净 3-way 通过 → ✅
+- `0005 Bytebuf API`：`Bukkit.java`/`Server.java` hunk 偏移应用；`Player` 的 `extends` 在 26.3 新增了 `ObjectContentsLike`，在其后追加 `org.leavesmc.leaves.bytebuf.PacketAudience` → ✅
+- `0006 / 0007 / 0008 / 0009`：干净通过 → ✅
+- `./gradlew rebuildPaperApiPatches` 回写 7/9（`0002`、`0007` 内容不变）。
+
+提交：
+- `65456418 Bump to Minecraft 26.3 (Paper 26.3 #273 base): metadata + toolchain + upgrade notes`
+- `95a45779 Rebase Leaves-API (paper-patches) onto Paper 26.3 / Minecraft 26.3 (9 patches verified)`
+
+**下一层顺序**：application 顺序是 `paper-api → minecraft(143) → paper-server(17)`。所以下一步必须先做 **minecraft 层**：
+`./gradlew :leaves-server:applyMinecraftPatches` 会反编译 Minecraft 26.3（~6GB 内存、十几分钟），再逐个 rebase 143 个补丁。
+⚠️ 本机补丁文件是 CRLF，需先按 LF 处理后再喂给 `git am`（或对补丁做 `git add --renormalize`）。
+之后是 `paper-server` 17 个（含 100KB 的 build-changes 补丁）→ 适配 `leaves-*` 自有代码到 26.x → `createMojmapLeavesclipJar`。
