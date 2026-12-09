@@ -181,6 +181,7 @@ FAILURE: ... Failed to apply patches
 | 0002-Leaves-Server-Config-And-Command | ✅ 已 rebase（`7f09ee97`） |
 | 0003-Leaves-Utils | ✅ 已 rebase（`4e5143fa`） |
 | 0004-Leaves-Protocol-Core | ✅ 已 rebase（`0801ed77`） |
-| 0005-Configurable-void-trade … 0143 | ⏳ 待续（逐个 grind） |
+| 0005-Configurable-void-trade | ✅ 已 rebase（`9731e03d`） |
+| 0006 … 0143 | ⏳ 待续（逐个 grind） |
 
 典型 26.3 漂移点（重锚时遇到）：`catch (Throwable t)`、`PushReaction.IMMOVEABLE`（原 `BLOCK`）、`CrashReport report`、lambda 参数 `newResources`、`// Paper end - Expose entity id counter` 注释消失、`ServerLevel.getLevelData()` 等。
