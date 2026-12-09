@@ -170,3 +170,16 @@ FAILURE: ... Failed to apply patches
 - 以 `0001-Build-changes` 细看：4 个 hunk 中 **3 个靠偏移自动命中**（`PaperHooks` offset +1、`MinecraftServer` 引导 URL offset −1、`MinecraftServerGui` offset +2），**2 处需手工重锚**（`getServerModName()` 周边上下文在 26.3 变了；`DedicatedServer` 的 metrics/`PaperCommands` 周边也变了）。
 - **关键约束**：minecraft feature 补丁必须在 paperweight 的 `source worktree` 里**整体**解决完，再 `rebuildMinecraftFeaturePatches` 回写；`rebuild` 只回写已提交的补丁、会丢弃未应用的——所以**minecraft 层的部分进度无法单独 checkpoint 提交**，必须 143 个一次性做完再回写。
 - 现实结论：这 143 个（含红石/实体/区块/协议等深层 26.x 改动）的一次性人工 rebase 是**数周级、需团队 + 真正 26.3 版 leavesweight** 的工作，超出单次自动会话可靠完成的范围。前面各层（版本/工具链/Paper-API/单文件 build patch/反编译）已完成并提交、可回滚。
+
+## 11. minecraft feature 补丁 rebase 进度（滚动更新）
+
+**方法（已验证可增量持久化）**：在 `server-work/paper/src/minecraft/java` 里 `git apply --reject` / `git am` → 按 26.3 现状手工重锚 reject 的 hunk → worktree 提交 → `git format-patch --zero-commit` 导出该补丁 → 覆盖回 `leaves-server/minecraft-patches/features/NNNN-*.patch` → 提交分支。这样逐个补丁都能独立提交、可回滚，不必等 143 全部完成。
+
+| 补丁 | 状态 |
+|---|---|
+| 0001-Build-changes | ✅ 已 rebase（`7f09ee97`） |
+| 0002-Leaves-Server-Config-And-Command | ✅ 已 rebase（`7f09ee97`） |
+| 0003-Leaves-Utils | ✅ 已 rebase（`4e5143fa`） |
+| 0004-Leaves-Protocol-Core … 0143 | ⏳ 待续（逐个 grind） |
+
+典型 26.3 漂移点（重锚时遇到）：`catch (Throwable t)`、`PushReaction.IMMOVEABLE`（原 `BLOCK`）、`CrashReport report`、lambda 参数 `newResources`、`// Paper end - Expose entity id counter` 注释消失、`ServerLevel.getLevelData()` 等。
