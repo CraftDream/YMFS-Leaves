@@ -182,6 +182,8 @@ FAILURE: ... Failed to apply patches
 | 0003-Leaves-Utils | ✅ 已 rebase（`4e5143fa`） |
 | 0004-Leaves-Protocol-Core | ✅ 已 rebase（`0801ed77`） |
 | 0005-Configurable-void-trade | ✅ 已 rebase（`9731e03d`） |
-| 0006 … 0143 | ⏳ 待续（逐个 grind） |
+| 0006-Make-snowball-and-egg-can-knockback-player | ✅ 已 rebase（`55a3ef81`） |
+| 0007-Leaves-Fakeplayer | ⏳ 巨型补丁：23 文件 / ~50 hunk，需多轮 |
+| 0008 … 0143 | ⏳ 待续（逐个 grind） |
 
 典型 26.3 漂移点（重锚时遇到）：`catch (Throwable t)`、`PushReaction.IMMOVEABLE`（原 `BLOCK`）、`CrashReport report`、lambda 参数 `newResources`、`// Paper end - Expose entity id counter` 注释消失、`ServerLevel.getLevelData()` 等。
