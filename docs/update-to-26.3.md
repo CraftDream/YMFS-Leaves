@@ -144,3 +144,13 @@ FAILURE: ... Failed to apply patches
 `./gradlew :leaves-server:applyMinecraftPatches` 会反编译 Minecraft 26.3（~6GB 内存、十几分钟），再逐个 rebase 143 个补丁。
 ⚠️ 本机补丁文件是 CRLF，需先按 LF 处理后再喂给 `git am`（或对补丁做 `git add --renormalize`）。
 之后是 `paper-server` 17 个（含 100KB 的 build-changes 补丁）→ 适配 `leaves-*` 自有代码到 26.x → `createMojmapLeavesclipJar`。
+
+## 8. 进度更新（自动执行，第 3 轮）
+
+- **CRLF 修复**：`.gitattributes` 加 `*.patch text eol=lf`，并把工作区 162 个 `*.patch` 从 CRLF 转 LF（内容与 blob 一致，无实质改动）。提交 `33315986`。这样 paperweight 的 `git-am` 才能在 Windows 上正常读补丁（Linux CI 本就不受影响）。
+- **单文件 build patch 已按 Paper 26.3 重新生成并提交**（提交 `e86b5f2a`：`leaves-api/build.gradle.kts.patch`、`leaves-server/build.gradle.kts.patch`）：
+  - Paper 26.3 的 `paper-server/build.gradle.kts` **删掉了 1.21.11 时代的 `spigot{ buildDataRef ... }` 块**，并**新增 `paperweight.paper-checkstyle` 子项目**；Leaves 这边把它剥离：移除 `import ...checkstyle.JavadocTag` / `id("...paperweight.paper-checkstyle")` / `paperCheckstyle{}` / `checkstyle(project(":paper-checkstyle"))` / `options.tags(...)`（否则 `:paper-checkstyle` 子项目不存在会配置失败）。
+  - Paper 26.3 用 `paperweight 2.0.0-beta.24` + `mache 26.3+build.2` + `paperclip 3.0.4`；**leavesweight 2.2.0 的 jar 任务名是 `createLeavesclipJar`（不再是 2.1.0 时代的 `createMojmapLeavesclipJar`）**，已在 `runLeavesclip/runReobfLeavesclip` 采用。CI 的 `build.yml` 也需把 `createMojmapLeavesclipJar` 改成 `createLeavesclipJar`（或对应 mojmap 变体）。
+  - 生成的 `leaves-server/build.gradle.kts` 现可通过配置，含 `forks.register("leaves")`、`project(":leaves-api")`、zstd/lz4、`createLeavesConfig`、`runLeavesclip`、`Brand-Name=Leaves` 等。
+
+**剩余**：`applyMinecraftPatches`（反编译 Minecraft 26.3 + rebase 143 个 minecraft 补丁）→ `applyPaperServerPatches`（17）→ 适配 `leaves-*` 自有代码 → `createLeavesclipJar` 出包 + 更新 CI。
