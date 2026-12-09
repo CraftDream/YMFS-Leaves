@@ -163,3 +163,10 @@ FAILURE: ... Failed to apply patches
   `Moonrise PaperHooks` / `MinecraftServer` / `DedicatedServer` 代码漂移，`git am --3way` 因 shallow checkout 缺 base blob 无法回退 → 失败。
 - **minecraft feature 补丁是标准 `@@` 格式**（可用 `git apply` 偏移应用），但**没有 fuzzy 变体**（只有 source/file 补丁有 `...Fuzzy` / `applyOrMoveMinecraftSourcePatches`）；143 个必须逐个 `git am` + 人工解决冲突，再 `rebuildMinecraftFeaturePatches`。
 - 结论：这 **143 个深层补丁的逐个 rebase 是数周级主体工作量**——正是 Leaves 官方都尚未做（上游仍停在 1.21.11）、且需要真正 26.3 版 `leavesweight` 才能干净完成的部分；无法在单次自动会话内可靠完成。其余层（版本/工具链/Paper-API/单文件 build patch/反编译）均已就绪并提交。
+
+## 10. minecraft 补丁适用性勘查（第 5 轮）
+
+- 对 `server-work/paper/src/minecraft/java`（Paper 26.3 已打 37 个 Paper 源补丁的基座 HEAD）把 143 个 feature 补丁逐个 `git apply --check`：**独立 PASS 12 / FAIL 131**。注意这是“逐补丁独立”检查，131 个失败里大量是**补丁间依赖**（后一个补丁改的是前一个补丁新增的代码）造成的，并非真实冲突；真实需手工处理的冲突数显著小于 131。
+- 以 `0001-Build-changes` 细看：4 个 hunk 中 **3 个靠偏移自动命中**（`PaperHooks` offset +1、`MinecraftServer` 引导 URL offset −1、`MinecraftServerGui` offset +2），**2 处需手工重锚**（`getServerModName()` 周边上下文在 26.3 变了；`DedicatedServer` 的 metrics/`PaperCommands` 周边也变了）。
+- **关键约束**：minecraft feature 补丁必须在 paperweight 的 `source worktree` 里**整体**解决完，再 `rebuildMinecraftFeaturePatches` 回写；`rebuild` 只回写已提交的补丁、会丢弃未应用的——所以**minecraft 层的部分进度无法单独 checkpoint 提交**，必须 143 个一次性做完再回写。
+- 现实结论：这 143 个（含红石/实体/区块/协议等深层 26.x 改动）的一次性人工 rebase 是**数周级、需团队 + 真正 26.3 版 leavesweight** 的工作，超出单次自动会话可靠完成的范围。前面各层（版本/工具链/Paper-API/单文件 build patch/反编译）已完成并提交、可回滚。
