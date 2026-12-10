@@ -24,20 +24,20 @@ As part of: Lithium (https://github.com/CaffeineMC/lithium)
 Licensed under: LGPL-3.0 (https://www.gnu.org/licenses/lgpl-3.0.html)
 
 diff --git a/net/minecraft/world/entity/EntityEquipment.java b/net/minecraft/world/entity/EntityEquipment.java
-index 1e00a7bd89d885cabb4b9ca3c86fbd8cd93cebf5..08e3d257ffdc5dfa996b1e16e477b4e0f8660c54 100644
+index 1aa888376784dfc9ddd9c4e2493031ff2a564b59..6a4bbaf6c7422921bfb844dd057dff75c987a149 100644
 --- a/net/minecraft/world/entity/EntityEquipment.java
 +++ b/net/minecraft/world/entity/EntityEquipment.java
-@@ -7,7 +7,7 @@ import java.util.Objects;
- import java.util.Map.Entry;
+@@ -8,7 +8,7 @@ import java.util.Map.Entry;
+ import net.minecraft.world.entity.item.ItemEntity;
  import net.minecraft.world.item.ItemStack;
  
 -public class EntityEquipment {
 +public class EntityEquipment implements org.leavesmc.leaves.lithium.common.util.change_tracking.ChangeSubscriber.CountChangeSubscriber<ItemStack> { // Leaves - Lithium - equipment tracking
-     public static final Codec<EntityEquipment> CODEC = Codec.unboundedMap(EquipmentSlot.CODEC, ItemStack.CODEC).xmap(map -> {
-         EnumMap<EquipmentSlot, ItemStack> map1 = new EnumMap<>(EquipmentSlot.class);
-         map1.putAll((Map<? extends EquipmentSlot, ? extends ItemStack>)map);
-@@ -18,6 +18,11 @@ public class EntityEquipment {
-         return map;
+     public static final Codec<EntityEquipment> CODEC = Codec.unboundedMap(EquipmentSlot.CODEC, ItemStack.CODEC).xmap(items -> {
+         EnumMap<EquipmentSlot, ItemStack> map = new EnumMap<>(EquipmentSlot.class);
+         map.putAll((Map<? extends EquipmentSlot, ? extends ItemStack>)items);
+@@ -19,6 +19,11 @@ public class EntityEquipment {
+         return items;
      });
      private final EnumMap<EquipmentSlot, ItemStack> items;
 +    // Leaves start - Lithium - equipment tracking
@@ -46,27 +46,27 @@ index 1e00a7bd89d885cabb4b9ca3c86fbd8cd93cebf5..08e3d257ffdc5dfa996b1e16e477b4e0
 +    boolean hasUnsentEquipmentChanges = true;
 +    // Leaves end - Lithium - equipment tracking
  
-     private EntityEquipment(EnumMap<EquipmentSlot, ItemStack> items) {
+     private EntityEquipment(final EnumMap<EquipmentSlot, ItemStack> items) {
          this.items = items;
-@@ -28,7 +33,13 @@ public class EntityEquipment {
+@@ -29,7 +34,13 @@ public class EntityEquipment {
      }
  
-     public ItemStack set(EquipmentSlot slot, ItemStack stack) {
--        return Objects.requireNonNullElse(this.items.put(slot, stack), ItemStack.EMPTY);
+     public ItemStack set(final EquipmentSlot slot, final ItemStack itemStack) {
+-        return Objects.requireNonNullElse(this.items.put(slot, itemStack), ItemStack.EMPTY);
 +        // Leaves start - Lithium - equipment tracking
-+        ItemStack oldStack = Objects.requireNonNullElse(this.items.put(slot, stack), ItemStack.EMPTY);
++        ItemStack oldStack = Objects.requireNonNullElse(this.items.put(slot, itemStack), ItemStack.EMPTY);
 +        if (org.leavesmc.leaves.LeavesConfig.performance.equipmentTracking) {
-+            this.onEquipmentReplaced(oldStack, stack);
++            this.onEquipmentReplaced(oldStack, itemStack);
 +        }
 +        return oldStack;
 +        // Leaves end - Lithium - equipment tracking
      }
  
-     public ItemStack get(EquipmentSlot slot) {
-@@ -55,8 +66,23 @@ public class EntityEquipment {
+     public ItemStack get(final EquipmentSlot slot) {
+@@ -56,8 +67,23 @@ public class EntityEquipment {
      }
  
-     public void setAll(EntityEquipment equipment) {
+     public void setAll(final EntityEquipment equipment) {
 +        if (org.leavesmc.leaves.LeavesConfig.performance.equipmentTracking) this.onClear(); // Leaves - Lithium - equipment tracking
          this.items.clear();
          this.items.putAll(equipment.items);
@@ -86,16 +86,16 @@ index 1e00a7bd89d885cabb4b9ca3c86fbd8cd93cebf5..08e3d257ffdc5dfa996b1e16e477b4e0
 +        // Leaves end - Lithium - equipment tracking
      }
  
-     public void dropAll(LivingEntity entity) {
-@@ -69,6 +95,7 @@ public class EntityEquipment {
+     public void dropAll(final LivingEntity dropper) {
+@@ -73,6 +99,7 @@ public class EntityEquipment {
  
      public void clear() {
-         this.items.replaceAll((equipmentSlot, itemStack) -> ItemStack.EMPTY);
+         this.items.replaceAll((s, v) -> ItemStack.EMPTY);
 +        if (org.leavesmc.leaves.LeavesConfig.performance.equipmentTracking) this.onClear(); // Leaves - Lithium - equipment tracking
      }
  
      // Paper start - EntityDeathEvent
-@@ -77,4 +104,98 @@ public class EntityEquipment {
+@@ -81,4 +108,98 @@ public class EntityEquipment {
          return this.items.containsKey(slot);
      }
      // Paper end - EntityDeathEvent
@@ -195,11 +195,11 @@ index 1e00a7bd89d885cabb4b9ca3c86fbd8cd93cebf5..08e3d257ffdc5dfa996b1e16e477b4e0
 +    // Leaves end - Lithium - equipment tracking
  }
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index 790d8108134bf1a4bafd07438014b8b349183cb2..475f2497f5047c40c17ba2540cc37653c4c65a63 100644
+index 455a8be6001832641dbcbaa01700a666381a49de..37a00e6f6f1596017a5039102e3239ca36728f59 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -432,9 +432,17 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
-             this.getSleepingPos().ifPresent(this::setPosToBed);
+@@ -447,9 +447,17 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+             });
          }
  
 -        if (this.level() instanceof ServerLevel serverLevel) {
@@ -217,19 +217,19 @@ index 790d8108134bf1a4bafd07438014b8b349183cb2..475f2497f5047c40c17ba2540cc37653
 +        // Leaves end - Lithium - equipment tracking
  
          super.baseTick();
-         ProfilerFiller profilerFiller = Profiler.get();
-@@ -3520,6 +3528,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+         ProfilerFiller profiler = Profiler.get();
+@@ -3579,6 +3587,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
      public void detectEquipmentUpdates() {
-         Map<EquipmentSlot, ItemStack> map = this.collectEquipmentChanges();
-         if (map != null) {
+         Map<EquipmentSlot, ItemStack> changedItems = this.collectEquipmentChanges(this.lastEquipmentItems);
+         if (changedItems != null) {
 +            if (org.leavesmc.leaves.LeavesConfig.performance.equipmentTracking && !(this instanceof net.minecraft.world.entity.player.Player)) this.equipment.lithium$onEquipmentChangesSent(); // Leaves - Lithium - equipment tracking
-             this.handleHandSwap(map);
-             if (!map.isEmpty()) {
-                 this.handleEquipmentChanges(map);
-@@ -3528,6 +3537,14 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+             this.handleHandSwap(changedItems);
+             if (!changedItems.isEmpty()) {
+                 this.handleEquipmentChanges(changedItems);
+@@ -3587,6 +3596,14 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
      }
  
-     private @Nullable Map<EquipmentSlot, ItemStack> collectEquipmentChanges() {
+     protected @Nullable Map<EquipmentSlot, ItemStack> collectEquipmentChanges(final Map<EquipmentSlot, ItemStack> lastEquipmentItems) {
 +        // Leaves start - Lithium - equipment tracking
 +        if (org.leavesmc.leaves.LeavesConfig.performance.equipmentTracking) {
 +            final boolean isArmorStandUpdateNoTick = this instanceof net.minecraft.world.entity.decoration.ArmorStand stand && !stand.canTick && stand.noTickEquipmentDirty;
@@ -238,14 +238,14 @@ index 790d8108134bf1a4bafd07438014b8b349183cb2..475f2497f5047c40c17ba2540cc37653
 +            }
 +        }
 +        // Leaves end - Lithium - equipment tracking
-         Map<EquipmentSlot, ItemStack> map = null;
+         Map<EquipmentSlot, ItemStack> changedItems = null;
          // Paper start - EntityEquipmentChangedEvent
          record EquipmentChangeImpl(org.bukkit.inventory.ItemStack oldItem, org.bukkit.inventory.ItemStack newItem) implements io.papermc.paper.event.entity.EntityEquipmentChangedEvent.EquipmentChange {
 diff --git a/net/minecraft/world/entity/decoration/ArmorStand.java b/net/minecraft/world/entity/decoration/ArmorStand.java
-index a35415dced4c15ece829cea74010f42f0cb00441..4ae5877c4622c1e7979bab4fa6d87ee4f1feea2b 100644
+index 8841e0d6e20878ec1c2a3e0605f943dded1de926..f48850df674626bae98b3a02ee07e7cd5d8b7043 100644
 --- a/net/minecraft/world/entity/decoration/ArmorStand.java
 +++ b/net/minecraft/world/entity/decoration/ArmorStand.java
-@@ -90,7 +90,7 @@ public class ArmorStand extends LivingEntity {
+@@ -93,7 +93,7 @@ public class ArmorStand extends LivingEntity {
      // Paper start - Allow ArmorStands not to tick
      public boolean canTick = true;
      public boolean canTickSetByAPI = false;
@@ -253,8 +253,8 @@ index a35415dced4c15ece829cea74010f42f0cb00441..4ae5877c4622c1e7979bab4fa6d87ee4
 +    public boolean noTickEquipmentDirty = false; // Leaves - private -> public
      // Paper end - Allow ArmorStands not to tick
  
-     public ArmorStand(EntityType<? extends ArmorStand> type, Level level) {
-@@ -531,8 +531,9 @@ public class ArmorStand extends LivingEntity {
+     public ArmorStand(final EntityType<? extends ArmorStand> type, final Level level) {
+@@ -559,8 +559,9 @@ public class ArmorStand extends LivingEntity {
      public void tick() {
          if (!this.canTick) {
              if (this.noTickEquipmentDirty) {
@@ -264,4 +264,4 @@ index a35415dced4c15ece829cea74010f42f0cb00441..4ae5877c4622c1e7979bab4fa6d87ee4
 +                if (org.leavesmc.leaves.LeavesConfig.performance.equipmentTracking) this.noTickEquipmentDirty = false;  // Leaves - Lithium - equipment tracking
              }
  
-             return;
+             // Still tick for death, otherwise leaves permanent entities
