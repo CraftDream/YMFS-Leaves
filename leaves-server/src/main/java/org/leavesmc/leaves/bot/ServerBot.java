@@ -75,7 +75,6 @@ import org.leavesmc.leaves.event.bot.BotRemoveEvent;
 import org.leavesmc.leaves.plugin.MinecraftInternalPlugin;
 import org.leavesmc.leaves.util.MathUtils;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -199,9 +198,9 @@ public class ServerBot extends ServerPlayer {
         }
 
         if (this.isSleeping()) {
-            this.setSleepCounter(this.getSleepTimer() + 1);
+            this.sleepCounter = this.getSleepTimer() + 1;
             if (this.getSleepTimer() > 100) {
-                this.setSleepCounter(100);
+                this.sleepCounter = 100;
                 this.notSleepTicks = 0;
             }
 
@@ -209,9 +208,9 @@ public class ServerBot extends ServerPlayer {
                 this.stopSleepInBed(false, true);
             }
         } else if (this.getSleepTimer() > 0) {
-            this.setSleepCounter(this.getSleepTimer() + 1);
+            this.sleepCounter = this.getSleepTimer() + 1;
             if (this.getSleepTimer() >= 110) {
-                this.setSleepCounter(0);
+                this.sleepCounter = 0;
             }
         }
 
@@ -290,7 +289,7 @@ public class ServerBot extends ServerPlayer {
             teleportTransition.postTeleportTransition().onTransition(this);
             return this;
         } else {
-            this.setChangingDimension(true);
+            this.isChangingDimension = true;
             fromLevel.removePlayerImmediately(this, Entity.RemovalReason.CHANGED_DIMENSION);
             this.unsetRemoved();
             this.setServerLevel(toLevel);
@@ -710,34 +709,6 @@ public class ServerBot extends ServerPlayer {
         return (CraftBot) super.getBukkitEntity();
     }
 
-    private static final Field SLEEP_COUNTER_FIELD = findField(Player.class, "sleepCounter");
-    private static final Field CHANGING_DIMENSION_FIELD = findField(ServerPlayer.class, "isChangingDimension");
-
-    private static Field findField(Class<?> owner, String name) {
-        try {
-            Field field = owner.getDeclaredField(name);
-            field.setAccessible(true);
-            return field;
-        } catch (NoSuchFieldException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
-    private void setSleepCounter(int value) {
-        try {
-            SLEEP_COUNTER_FIELD.setInt(this, value);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException("Failed to set Player.sleepCounter", e);
-        }
-    }
-
-    private void setChangingDimension(boolean value) {
-        try {
-            CHANGING_DIMENSION_FIELD.setBoolean(this, value);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException("Failed to set ServerPlayer.isChangingDimension", e);
-        }
-    }
 
     public enum TickType {
         NETWORK,

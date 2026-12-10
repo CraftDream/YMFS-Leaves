@@ -29,7 +29,6 @@ import org.leavesmc.leaves.lithium.common.block.entity.inventory_change_tracking
 import org.leavesmc.leaves.lithium.common.util.change_tracking.ChangePublisher;
 import org.leavesmc.leaves.lithium.common.util.change_tracking.ChangeSubscriber;
 
-import java.lang.reflect.Field;
 import java.util.List;
 
 public class LithiumStackList extends NonNullList<ItemStack> implements LithiumDefaultedList, ChangeSubscriber.CountChangeSubscriber<ItemStack> {
@@ -48,30 +47,13 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
 
     InventoryChangeTracker inventoryModificationCallback;
 
-    // 26.3: `NonNullList.list` is private again (patch 0131 disabled). Access the shared backing list
-    // reflectively so LithiumStackList keeps wrapping the original storage instead of copying it.
-    @SuppressWarnings("unchecked")
-    private static List<ItemStack> getBackingList(NonNullList<ItemStack> original) {
-        try {
-            Field listField = NonNullList.class.getDeclaredField("list");
-            listField.setAccessible(true);
-            return (List<ItemStack>) listField.get(original);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Unable to access NonNullList.list", e);
-        }
-    }
-
-    // 26.3: `ItemStack` no longer declares the change-tracking methods at compile time (they were injected
-    // by the now-disabled Lithium patches 0131/0133, which made ItemStack implement ChangePublisher).
-    // Go through the interface so the calls still type-check; at runtime ItemStack implements these methods
-    // again whenever the patches are re-enabled.
     @SuppressWarnings("unchecked")
     private static ChangePublisher<ItemStack> publisher(ItemStack stack) {
         return (ChangePublisher<ItemStack>) (Object) stack;
     }
 
     public LithiumStackList(NonNullList<ItemStack> original, int maxCountPerStack) {
-        super(getBackingList(original), ItemStack.EMPTY);
+        super(original.list, ItemStack.EMPTY);
         this.maxCountPerStack = maxCountPerStack;
 
         this.cachedSignalStrength = -1;

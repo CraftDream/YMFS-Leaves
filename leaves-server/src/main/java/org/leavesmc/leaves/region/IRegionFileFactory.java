@@ -2,6 +2,7 @@ package org.leavesmc.leaves.region;
 
 import net.minecraft.world.level.chunk.storage.RegionFile;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
+import net.minecraft.world.level.chunk.storage.RegionFileStorage;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.leavesmc.leaves.LeavesConfig;
@@ -15,9 +16,6 @@ import java.util.regex.Pattern;
 
 public class IRegionFileFactory {
 
-    // 26.3: RegionFileStorage.REGION_SHIFT is private (was made public only by the disabled 0084 patch).
-    // Region files are 32x32 chunks, so the shift is the vanilla constant 5.
-    private static final int REGION_SHIFT = 5;
 
     private static final List<String> regionArguments;
 
@@ -46,13 +44,13 @@ public class IRegionFileFactory {
 
     @NotNull
     public static String getFirstRegionFileName(final int chunkX, final int chunkZ) {
-        return "r." + (chunkX >> REGION_SHIFT) + "." + (chunkZ >> REGION_SHIFT) + regionArguments.getFirst();
+        return "r." + (chunkX >> RegionFileStorage.REGION_SHIFT) + "." + (chunkZ >> RegionFileStorage.REGION_SHIFT) + regionArguments.getFirst();
     }
 
     @NotNull
     public static List<String> getRegionFileName(final int chunkX, final int chunkZ) {
         List<String> fileNames = new ArrayList<>();
-        String regionName = "r." + (chunkX >> REGION_SHIFT) + "." + (chunkZ >> REGION_SHIFT);
+        String regionName = "r." + (chunkX >> RegionFileStorage.REGION_SHIFT) + "." + (chunkZ >> RegionFileStorage.REGION_SHIFT);
         for (String argument : regionArguments) {
             fileNames.add(regionName + argument);
         }
@@ -75,9 +73,7 @@ public class IRegionFileFactory {
 
         switch (extension) {
             case "mca" -> {
-                // 26.3: vanilla RegionFile no longer implements IRegionFile unless the disabled 0084
-                // patch is applied. RegionFile is non-final, so this narrowing cast compiles; the
-                // factory is only reachable from 0084 code paths (otherwise dead code).
+                // RegionFile implements IRegionFile via the 0084 port (patch 0137); plain upcast.
                 return (IRegionFile) new RegionFile(info, filePath, folder, sync);
             }
             case "linear" -> {
