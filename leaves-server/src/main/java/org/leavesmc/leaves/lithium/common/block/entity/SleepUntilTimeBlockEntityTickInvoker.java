@@ -17,55 +17,37 @@
 
 package org.leavesmc.leaves.lithium.common.block.entity;
 
-// 26.3 migration note (Leaves):
-//
-// This record is part of the sleeping-block-entity optimization and depends on `SleepingBlockEntity`
-// (it casts the sleeping block entity to it in tick() and calls setTicker(...)). `SleepingBlockEntity` is
-// commented out because the vanilla patch "0131-Lithium-Sleeping-Block-Entity" is disabled for the 26.3 port,
-// so this record has no valid cast target and is unreachable dead code. It is therefore commented out as well.
-//
-// Additionally, `BlockEntityType.getKey(BlockEntityType)` no longer exists in 26.3 (it used to be a static
-// helper). When this file is restored together with patch 0131, the getType() body must be migrated to the
-// registry lookup, e.g.:
-//
-//     return net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE
-//             .getKey(this.sleepingBlockEntity.getType()).toString();
-//
-// (equivalently `this.sleepingBlockEntity.getType().builtInRegistryHolder().key().location().toString()`).
-//
-// The original definition is preserved below for reference.
-//
-// import net.minecraft.core.BlockPos;
-// import net.minecraft.world.level.block.entity.BlockEntity;
-// import net.minecraft.world.level.block.entity.BlockEntityType;
-// import net.minecraft.world.level.block.entity.TickingBlockEntity;
-//
-// public record SleepUntilTimeBlockEntityTickInvoker(BlockEntity sleepingBlockEntity, long sleepUntilTickExclusive,
-//                                                    TickingBlockEntity delegate) implements TickingBlockEntity {
-//
-//     @Override
-//     public void tick() {
-//         //noinspection ConstantConditions
-//         long tickTime = this.sleepingBlockEntity.getLevel().getGameTime();
-//         if (tickTime >= this.sleepUntilTickExclusive) {
-//             ((SleepingBlockEntity) this.sleepingBlockEntity).setTicker(this.delegate);
-//             this.delegate.tick();
-//         }
-//     }
-//
-//     @Override
-//     public boolean isRemoved() {
-//         return this.sleepingBlockEntity.isRemoved();
-//     }
-//
-//     @Override
-//     public BlockPos getPos() {
-//         return this.sleepingBlockEntity.getBlockPos();
-//     }
-//
-//     @Override
-//     public String getType() {
-//         //noinspection ConstantConditions
-//         return BlockEntityType.getKey(this.sleepingBlockEntity.getType()).toString();
-//     }
-// }
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.TickingBlockEntity;
+
+public record SleepUntilTimeBlockEntityTickInvoker(BlockEntity sleepingBlockEntity, long sleepUntilTickExclusive,
+                                                   TickingBlockEntity delegate) implements TickingBlockEntity {
+
+    @Override
+    public void tick() {
+        //noinspection ConstantConditions
+        long tickTime = this.sleepingBlockEntity.getLevel().getGameTime();
+        if (tickTime >= this.sleepUntilTickExclusive) {
+            ((SleepingBlockEntity) this.sleepingBlockEntity).setTicker(this.delegate);
+            this.delegate.tick();
+        }
+    }
+
+    @Override
+    public boolean isRemoved() {
+        return this.sleepingBlockEntity.isRemoved();
+    }
+
+    @Override
+    public BlockPos getPos() {
+        return this.sleepingBlockEntity.getBlockPos();
+    }
+
+    @Override
+    public String getType() {
+        //noinspection ConstantConditions
+        return BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(this.sleepingBlockEntity.getType()).toString(); // Leaves - 26.3: BlockEntityType.getKey(BlockEntityType) was removed
+    }
+}
