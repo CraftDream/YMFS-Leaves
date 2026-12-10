@@ -1,14 +1,17 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Fri, 7 Feb 2025 14:23:43 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:56:14 +0800
 Subject: [PATCH] Xaero Map Protocol
 
+---
+ net/minecraft/server/players/PlayerList.java | 3 +++
+ 1 file changed, 3 insertions(+)
 
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index f575e5cbe4a6621a39dab1fcf29158eb4522de00..c1124622859f0a4bc9ddcbec8306128964de3bdd 100644
+index 44db597..ad91828 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
-@@ -1195,6 +1195,9 @@ public abstract class PlayerList {
+@@ -1025,6 +1025,9 @@ public abstract class PlayerList {
          //player.connection.send(new ClientboundSetChunkCacheRadiusPacket(io.papermc.paper.FeatureHooks.getViewDistance(level))); // Paper - rewrite chunk system
          //player.connection.send(new ClientboundSetSimulationDistancePacket(io.papermc.paper.FeatureHooks.getSimulationDistance(level))); // Paper - rewrite chunk system
          // Paper end - view distances
@@ -18,3 +21,6 @@ index f575e5cbe4a6621a39dab1fcf29158eb4522de00..c1124622859f0a4bc9ddcbec83061289
          if (level.isRaining()) {
              // CraftBukkit start - handle player weather
              // player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.START_RAINING, 0.0F));
+-- 
+2.53.0.windows.1
+

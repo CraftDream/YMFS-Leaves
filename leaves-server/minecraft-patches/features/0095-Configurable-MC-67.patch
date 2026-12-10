@@ -1,18 +1,24 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Lumine1909 <133463833+lumine1909@users.noreply.github.com>
-Date: Wed, 26 Jun 2024 18:15:57 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:51:36 +0800
 Subject: [PATCH] Configurable MC-67
 
+---
+ net/minecraft/world/entity/Entity.java | 1 +
+ 1 file changed, 1 insertion(+)
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index ad36806537fc41ebee7947960969417d2cc4cc67..670a6d94b47b1db14c449cacdbc2c318866beae2 100644
+index 97db795..daa428e 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -4277,6 +4277,7 @@ public abstract class Entity implements SyncedDataHolder, DebugValueSource, Name
+@@ -4464,6 +4464,7 @@ public abstract class Entity
      }
  
-     public boolean canTeleport(Level fromLevel, Level toLevel) {
+     public boolean canTeleport(final Level from, final Level to) {
 +        if (!org.leavesmc.leaves.LeavesConfig.modify.oldMC.allowEntityPortalWithPassenger && (this.isPassenger() || this.isVehicle())) return false; // Leaves - allowEntityPortalWithPassenger
          if (!this.isAlive() || !this.valid) return false; // Paper - Fix item duplication and teleport issues
-         if (fromLevel.dimension() == Level.END && toLevel.dimension() == Level.OVERWORLD) {
-             for (Entity entity : this.getPassengers()) {
+         if (from.dimension() == Level.END && to.dimension() == Level.OVERWORLD) {
+             for (Entity passenger : this.getPassengers()) {
+-- 
+2.53.0.windows.1
+

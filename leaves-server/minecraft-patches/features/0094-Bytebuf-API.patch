@@ -1,17 +1,20 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Lumine1909 <133463833+Lumine1909@users.noreply.github.com>
-Date: Thu, 6 Feb 2025 00:14:22 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:51:19 +0800
 Subject: [PATCH] Bytebuf API
 
+---
+ net/minecraft/server/players/PlayerList.java | 7 +++++++
+ 1 file changed, 7 insertions(+)
 
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index dc27a7b11c72ff0d184580edf4ac1376fda86f7c..231387831280f24e9e50ee94aaacbd10d1532979 100644
+index 9836532..44db597 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
-@@ -294,6 +294,13 @@ public abstract class PlayerList {
-             serverGamePacketListenerImpl
+@@ -174,6 +174,13 @@ public abstract class PlayerList {
+             GameProtocols.SERVERBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(this.server.registryAccess()), playerConnection), playerConnection
          );
-         serverGamePacketListenerImpl.suspendFlushing();
+         playerConnection.suspendFlushing();
 +
 +        // Leaves start - Bytebuf API
 +        if (!(player instanceof org.leavesmc.leaves.bot.ServerBot) && !(player instanceof org.leavesmc.leaves.replay.ServerPhotographer)) {
@@ -19,6 +22,9 @@ index dc27a7b11c72ff0d184580edf4ac1376fda86f7c..231387831280f24e9e50ee94aaacbd10
 +        }
 +        // Leaves end - Bytebuf API
 +
-         GameRules gameRules = serverLevel.getGameRules();
-         boolean flag = gameRules.get(GameRules.IMMEDIATE_RESPAWN);
-         boolean flag1 = gameRules.get(GameRules.REDUCED_DEBUG_INFO);
+         GameRules gameRules = level.getGameRules();
+         boolean immediateRespawn = gameRules.get(GameRules.IMMEDIATE_RESPAWN);
+         boolean reducedDebugInfo = gameRules.get(GameRules.REDUCED_DEBUG_INFO);
+-- 
+2.53.0.windows.1
+

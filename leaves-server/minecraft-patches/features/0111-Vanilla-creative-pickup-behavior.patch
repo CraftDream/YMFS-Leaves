@@ -1,11 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Lumine1909 <133463833+Lumine1909@users.noreply.github.com>
-Date: Sat, 10 May 2025 00:49:51 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 14:00:08 +0800
 Subject: [PATCH] Vanilla creative pickup behavior
 
+---
+ net/minecraft/world/entity/player/Inventory.java | 7 +++++++
+ 1 file changed, 7 insertions(+)
 
 diff --git a/net/minecraft/world/entity/player/Inventory.java b/net/minecraft/world/entity/player/Inventory.java
-index b849b04f227b43d036f4f6b3ae7accfafc389d9f..c001055c89cfd3705ce0fcbafd7461cf401f35b5 100644
+index 59dc40b..963ffbc 100644
 --- a/net/minecraft/world/entity/player/Inventory.java
 +++ b/net/minecraft/world/entity/player/Inventory.java
 @@ -177,6 +177,13 @@ public class Inventory implements Container, Nameable {
@@ -22,3 +25,6 @@ index b849b04f227b43d036f4f6b3ae7accfafc389d9f..c001055c89cfd3705ce0fcbafd7461cf
          for (int slot = 0; slot < this.items.size(); ++slot) {
              ItemStack itemInSlot = this.getItem(slot);
              if (itemInSlot.isEmpty()) {
+-- 
+2.53.0.windows.1
+

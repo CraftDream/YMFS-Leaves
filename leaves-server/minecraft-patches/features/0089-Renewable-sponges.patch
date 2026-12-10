@@ -1,14 +1,17 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Mon, 22 Jan 2024 11:41:13 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:48:46 +0800
 Subject: [PATCH] Renewable sponges
 
+---
+ .../world/entity/monster/Guardian.java        | 22 +++++++++++++++++++
+ 1 file changed, 22 insertions(+)
 
 diff --git a/net/minecraft/world/entity/monster/Guardian.java b/net/minecraft/world/entity/monster/Guardian.java
-index 8229de18fbac59493b377b12a281f3f4d74731d7..df574ab74cea4f2fbe83815983d65498a5fcba61 100644
+index 4dfab4d..7acc643 100644
 --- a/net/minecraft/world/entity/monster/Guardian.java
 +++ b/net/minecraft/world/entity/monster/Guardian.java
-@@ -446,6 +446,28 @@ public class Guardian extends Monster {
+@@ -441,6 +441,28 @@ public class Guardian extends Monster {
          }
      }
  
@@ -34,6 +37,9 @@ index 8229de18fbac59493b377b12a281f3f4d74731d7..df574ab74cea4f2fbe83815983d65498
 +    }
 +    // Leaves end - renewable sponges
 +
-     static class GuardianMoveControl extends MoveControl {
-         private final Guardian guardian;
- 
+     private static class GuardianMoveControl<T extends Guardian> extends MoveControl<T> {
+         public GuardianMoveControl(final T guardian) {
+             super(guardian);
+-- 
+2.53.0.windows.1
+

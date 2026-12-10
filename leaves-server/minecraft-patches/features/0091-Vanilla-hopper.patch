@@ -1,19 +1,20 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Fri, 26 Jan 2024 01:36:34 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:50:21 +0800
 Subject: [PATCH] Vanilla hopper
 
-This is a temporary solution designed to attempt to restore the vanilla behavior of the funnel while preserving optimizations as much as possible. It should ultimately be replaced by the optimization solution provided by lithium.
+---
+ .../level/block/entity/HopperBlockEntity.java | 80 ++++++++++++++-----
+ 1 file changed, 58 insertions(+), 22 deletions(-)
 
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index 3302a9a9b4e45f070df13829a6487d3647628fd7..44585ad4373489338be1328c35de380119f8df87 100644
+index 2dca65f..64147a3 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-@@ -308,36 +308,72 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -288,35 +288,71 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
          ItemStack movedItem = origItemStack;
          final int originalItemCount = origItemStack.getCount();
          final int movedItemCount = Math.min(level.spigotConfig.hopperAmount, originalItemCount);
--        container.setChanged(); // original logic always marks source inv as changed even if no move happens.
 -        movedItem.setCount(movedItemCount);
 +        // Leaves start - fix vanilla
 +        if (org.leavesmc.leaves.LeavesConfig.fix.vanillaHopper) {
@@ -64,7 +65,6 @@ index 3302a9a9b4e45f070df13829a6487d3647628fd7..44585ad4373489338be1328c35de3801
 -                origItemStack.setCount(originalItemCount - movedItemCount + remainingItemCount);
 +            container.setItem(i, origItemStack);
 +        } else {
-+            container.setChanged(); // original logic always marks source inv as changed even if no move happens.
 +            movedItem.setCount(movedItemCount);
 +
 +            if (!skipPullModeEventFire) {
@@ -103,5 +103,8 @@ index 3302a9a9b4e45f070df13829a6487d3647628fd7..44585ad4373489338be1328c35de3801
 -        origItemStack.setCount(originalItemCount);
 +        // Leaves end - fix vanilla
  
-         if (level.paperConfig().hopper.cooldownWhenFull && !org.leavesmc.leaves.LeavesConfig.modify.mcTechnicalMode) { // Leaves - mc technical survival mode
-             applyCooldown(hopper);
+         Container updatedContainer = container;
+         if (container instanceof net.minecraft.world.CompoundContainer compoundContainer) {
+-- 
+2.53.0.windows.1
+
