@@ -1,15 +1,19 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Tue, 5 Sep 2023 08:49:01 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:51:45 +0800
 Subject: [PATCH] Spider jockeys drop gapples
 
+---
+ .../entity/monster/skeleton/Skeleton.java     | 21 +++++++++++++++++++
+ .../world/entity/monster/spider/Spider.java   | 12 +++++++++++
+ 2 files changed, 33 insertions(+)
 
 diff --git a/net/minecraft/world/entity/monster/skeleton/Skeleton.java b/net/minecraft/world/entity/monster/skeleton/Skeleton.java
-index 94a01d35457053bb4265acb5542ae2f83671d9bb..f1638ebacf61d4baffea7eff60605c56ca03bb2e 100644
+index 4299aec..e7ccc02 100644
 --- a/net/minecraft/world/entity/monster/skeleton/Skeleton.java
 +++ b/net/minecraft/world/entity/monster/skeleton/Skeleton.java
-@@ -130,4 +130,25 @@ public class Skeleton extends AbstractSkeleton {
-     SoundEvent getStepSound() {
+@@ -82,4 +82,25 @@ public class Skeleton extends AbstractSkeleton {
+     protected SoundEvent getStepSound() {
          return SoundEvents.SKELETON_STEP;
      }
 +
@@ -35,11 +39,11 @@ index 94a01d35457053bb4265acb5542ae2f83671d9bb..f1638ebacf61d4baffea7eff60605c56
 +    // Leaves end - spider jockeys drop gapples
  }
 diff --git a/net/minecraft/world/entity/monster/spider/Spider.java b/net/minecraft/world/entity/monster/spider/Spider.java
-index 64a84f73d48deb254345a5c25f3fe650591e64a1..c4666ab51a1c308fbd632f8b598acb847f2b3ae9 100644
+index 820a257..4f67992 100644
 --- a/net/minecraft/world/entity/monster/spider/Spider.java
 +++ b/net/minecraft/world/entity/monster/spider/Spider.java
-@@ -141,6 +141,18 @@ public class Spider extends Monster {
-         this.entityData.set(DATA_FLAGS_ID, b);
+@@ -142,6 +142,18 @@ public class Spider extends Monster {
+         this.entityData.set(DATA_FLAGS_ID, flags);
      }
  
 +    // Leaves start - spider jockeys drop gapples
@@ -56,4 +60,7 @@ index 64a84f73d48deb254345a5c25f3fe650591e64a1..c4666ab51a1c308fbd632f8b598acb84
 +
      @Override
      public @Nullable SpawnGroupData finalizeSpawn(
-         ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
+         final ServerLevelAccessor level, final DifficultyInstance difficulty, final EntitySpawnReason spawnReason, @Nullable SpawnGroupData groupData
+-- 
+2.53.0.windows.1
+

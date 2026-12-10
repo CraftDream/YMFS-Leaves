@@ -1,16 +1,19 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Tue, 12 Dec 2023 12:09:16 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:55:21 +0800
 Subject: [PATCH] Copper Bulb 1 gt delay
 
+---
+ .../world/level/block/CopperBulbBlock.java    | 25 +++++++++++++++++--
+ 1 file changed, 23 insertions(+), 2 deletions(-)
 
 diff --git a/net/minecraft/world/level/block/CopperBulbBlock.java b/net/minecraft/world/level/block/CopperBulbBlock.java
-index 79ce45289d9ab81fb2cd7fdf1b32042e84a01a50..32b774ddee171387d79f7da34520996622daefa5 100644
+index 181b117..19ae9b1 100644
 --- a/net/minecraft/world/level/block/CopperBulbBlock.java
 +++ b/net/minecraft/world/level/block/CopperBulbBlock.java
-@@ -33,14 +33,26 @@ public class CopperBulbBlock extends Block {
+@@ -26,7 +26,13 @@ public class CopperBulbBlock extends Block {
      @Override
-     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+     protected void onPlace(final BlockState state, final Level level, final BlockPos pos, final BlockState oldState, final boolean movedByPiston) {
          if (oldState.getBlock() != state.getBlock() && level instanceof ServerLevel serverLevel) {
 -            this.checkAndFlip(state, serverLevel, pos);
 +            // Leaves start - copper bulb 1 gt delay
@@ -23,11 +26,12 @@ index 79ce45289d9ab81fb2cd7fdf1b32042e84a01a50..32b774ddee171387d79f7da345209966
          }
      }
  
-     @Override
-     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+@@ -35,7 +41,13 @@ public class CopperBulbBlock extends Block {
+         final BlockState state, final Level level, final BlockPos pos, final Block block, final @Nullable Orientation orientation, final boolean movedByPiston
+     ) {
          if (level instanceof ServerLevel serverLevel) {
 -            this.checkAndFlip(state, serverLevel, pos);
-+            // Leaves start - copper bulb 1 gt
++            // Leaves start - copper bulb 1 gt delay
 +            if (!org.leavesmc.leaves.LeavesConfig.modify.oldMC.copperBulb1gt) {
 +                this.checkAndFlip(state, serverLevel, pos);
 +            } else {
@@ -43,7 +47,7 @@ index 79ce45289d9ab81fb2cd7fdf1b32042e84a01a50..32b774ddee171387d79f7da345209966
  
 +    // Leaves start - copper bulb 1 gt delay
 +    @Override
-+    public void tick(BlockState state, ServerLevel world, BlockPos pos, net.minecraft.util.RandomSource random) {
++    public void tick(final BlockState state, final ServerLevel world, final BlockPos pos, final net.minecraft.util.RandomSource random) {
 +        if (org.leavesmc.leaves.LeavesConfig.modify.oldMC.copperBulb1gt) {
 +            checkAndFlip(state, world, pos);
 +        }
@@ -51,5 +55,8 @@ index 79ce45289d9ab81fb2cd7fdf1b32042e84a01a50..32b774ddee171387d79f7da345209966
 +    // Leaves end - copper bulb 1 gt delay
 +
      @Override
-     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
          builder.add(LIT, POWERED);
+-- 
+2.53.0.windows.1
+

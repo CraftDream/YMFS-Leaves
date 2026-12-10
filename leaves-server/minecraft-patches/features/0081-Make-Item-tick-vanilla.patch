@@ -1,14 +1,17 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Mon, 30 Oct 2023 10:43:44 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:55:21 +0800
 Subject: [PATCH] Make Item tick vanilla
 
+---
+ net/minecraft/world/entity/item/ItemEntity.java | 5 +++++
+ 1 file changed, 5 insertions(+)
 
 diff --git a/net/minecraft/world/entity/item/ItemEntity.java b/net/minecraft/world/entity/item/ItemEntity.java
-index 41050491bde33981448b3da0290f8edfaee82c30..80f9c003b125a3af29c1456b6f796a43954a9aad 100644
+index e562231..f65ba2d 100644
 --- a/net/minecraft/world/entity/item/ItemEntity.java
 +++ b/net/minecraft/world/entity/item/ItemEntity.java
-@@ -126,6 +126,9 @@ public class ItemEntity extends Entity implements TraceableEntity {
+@@ -127,6 +127,9 @@ public class ItemEntity extends Entity implements TraceableEntity {
      // Paper start - EAR 2
      @Override
      public void inactiveTick() {
@@ -18,7 +21,7 @@ index 41050491bde33981448b3da0290f8edfaee82c30..80f9c003b125a3af29c1456b6f796a43
          super.inactiveTick();
          if (this.pickupDelay > 0 && this.pickupDelay != 32767) {
              this.pickupDelay--;
-@@ -143,6 +146,8 @@ public class ItemEntity extends Entity implements TraceableEntity {
+@@ -144,6 +147,8 @@ public class ItemEntity extends Entity implements TraceableEntity {
              // CraftBukkit end
              this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
          }
@@ -27,3 +30,6 @@ index 41050491bde33981448b3da0290f8edfaee82c30..80f9c003b125a3af29c1456b6f796a43
      }
      // Paper end - EAR 2
  
+-- 
+2.53.0.windows.1
+

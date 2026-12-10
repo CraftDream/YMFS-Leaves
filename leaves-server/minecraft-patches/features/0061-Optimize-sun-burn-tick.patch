@@ -1,15 +1,18 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Thu, 20 Jul 2023 15:18:50 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:49:04 +0800
 Subject: [PATCH] Optimize sun burn tick
 
-This patch is Powered by Gale(https://github.com/GaleMC/Gale)
+---
+ net/minecraft/world/entity/Entity.java | 18 ++++++++++++---
+ net/minecraft/world/entity/Mob.java    | 32 ++++++++++++++++++++++----
+ 2 files changed, 42 insertions(+), 8 deletions(-)
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 38bb637d2392268037be4facffc669546a1847b8..3fe3d5578fe6023ed75f66a64493db9a5ef1f9be 100644
+index bb7f34e..3549dda 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -2192,9 +2192,20 @@ public abstract class Entity implements SyncedDataHolder, DebugValueSource, Name
+@@ -2336,9 +2336,20 @@ public abstract class Entity
  
      @Deprecated
      public float getLightLevelDependentMagicValue() {
@@ -32,20 +35,20 @@ index 38bb637d2392268037be4facffc669546a1847b8..3fe3d5578fe6023ed75f66a64493db9a
 +        return this.level().hasChunkAt(this.getBlockX(), this.getBlockZ()) ? this.level.getLightLevelDependentMagicValue(pos) : 0.0F;
      }
  
-     public void absSnapTo(double x, double y, double z, float yRot, float xRot) {
-@@ -2209,6 +2220,7 @@ public abstract class Entity implements SyncedDataHolder, DebugValueSource, Name
+     public void absSnapTo(final double x, final double y, final double z, final float yRot, final float xRot) {
+@@ -2353,6 +2364,7 @@ public abstract class Entity
          this.xRotO = this.getXRot();
          this.setYHeadRot(yRot); // Paper - Update head rotation
      }
 +    // Leaves end - optimize sun burn tick
  
-     public void absSnapTo(double x, double y, double z) {
-         double d = Mth.clamp(x, -3.0E7, 3.0E7);
+     public void absSnapTo(final double x, final double y, final double z) {
+         double cx = Mth.clamp(x, -3.0E7, 3.0E7);
 diff --git a/net/minecraft/world/entity/Mob.java b/net/minecraft/world/entity/Mob.java
-index 0e58de4eef841606b5fb26ad8267c5736c2b807c..7d70731905440c6b01639c0b50e259c619bf0421 100644
+index 92ce15b..69fd342 100644
 --- a/net/minecraft/world/entity/Mob.java
 +++ b/net/minecraft/world/entity/Mob.java
-@@ -577,17 +577,39 @@ public abstract class Mob extends LivingEntity implements EquipmentUser, Leashab
+@@ -583,14 +583,36 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
          }
      }
  
@@ -56,23 +59,17 @@ index 0e58de4eef841606b5fb26ad8267c5736c2b807c..7d70731905440c6b01639c0b50e259c6
 +
      public boolean isSunBurnTick() {
          if (!this.level().isClientSide() && this.level().environmentAttributes().getValue(EnvironmentAttributes.MONSTERS_BURN, this.position())) {
--            float lightLevelDependentMagicValue = this.getLightLevelDependentMagicValue();
--            BlockPos blockPos = BlockPos.containing(this.getX(), this.getEyeY(), this.getZ());
--            boolean flag = this.isInWaterOrRain() || this.isInPowderSnow || this.wasInPowderSnow;
--            if (lightLevelDependentMagicValue > 0.5F
--                && this.random.nextFloat() * 30.0F < (lightLevelDependentMagicValue - 0.4F) * 2.0F
--                && !flag
--                && this.level().canSeeSky(blockPos)) {
+-            float br = this.getLightLevelDependentMagicValue();
+-            BlockPos roundedPos = BlockPos.containing(this.getX(), this.getEyeY(), this.getZ());
+-            boolean isInNonBurnableBlock = this.isInWaterOrRain() || this.isInPowderSnow || this.wasInPowderSnow;
+-            if (br > 0.5F && this.random.nextFloat() * 30.0F < (br - 0.4F) * 2.0F && !isInNonBurnableBlock && this.level().canSeeSky(roundedPos)) {
 -                return true;
 +            // Leaves start - optimize sun burn tick
 +            if (!org.leavesmc.leaves.LeavesConfig.performance.optimizeSunBurnTick) {
-+                float lightLevelDependentMagicValue = this.getLightLevelDependentMagicValue();
-+                BlockPos blockPos = BlockPos.containing(this.getX(), this.getEyeY(), this.getZ());
-+                boolean flag = this.isInWaterOrRain() || this.isInPowderSnow || this.wasInPowderSnow;
-+                if (lightLevelDependentMagicValue > 0.5F
-+                    && this.random.nextFloat() * 30.0F < (lightLevelDependentMagicValue - 0.4F) * 2.0F
-+                    && !flag
-+                    && this.level().canSeeSky(blockPos)) {
++                float br = this.getLightLevelDependentMagicValue();
++                BlockPos roundedPos = BlockPos.containing(this.getX(), this.getEyeY(), this.getZ());
++                boolean isInNonBurnableBlock = this.isInWaterOrRain() || this.isInPowderSnow || this.wasInPowderSnow;
++                if (br > 0.5F && this.random.nextFloat() * 30.0F < (br - 0.4F) * 2.0F && !isInNonBurnableBlock && this.level().canSeeSky(roundedPos)) {
 +                    return true;
 +                }
 +            } else {
@@ -93,3 +90,6 @@ index 0e58de4eef841606b5fb26ad8267c5736c2b807c..7d70731905440c6b01639c0b50e259c6
          }
  
          return false;
+-- 
+2.53.0.windows.1
+

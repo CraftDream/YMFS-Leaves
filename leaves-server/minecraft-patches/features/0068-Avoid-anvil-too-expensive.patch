@@ -1,11 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Sat, 22 Jul 2023 14:16:25 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:50:44 +0800
 Subject: [PATCH] Avoid anvil too expensive
 
+---
+ net/minecraft/world/inventory/AnvilMenu.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/net/minecraft/world/inventory/AnvilMenu.java b/net/minecraft/world/inventory/AnvilMenu.java
-index 7939f19b87364a32a40e58e001cea14e06348f86..0fd12fd175160dd73e0b129744d89855707a86d5 100644
+index a577225..8a9edac 100644
 --- a/net/minecraft/world/inventory/AnvilMenu.java
 +++ b/net/minecraft/world/inventory/AnvilMenu.java
 @@ -267,7 +267,7 @@ public class AnvilMenu extends ItemCombinerMenu {
@@ -14,6 +17,9 @@ index 7939f19b87364a32a40e58e001cea14e06348f86..0fd12fd175160dd73e0b129744d89855
  
 -            if (this.cost.get() >= this.maximumRepairCost && !this.player.hasInfiniteMaterials()) { // CraftBukkit
 +            if (this.cost.get() >= this.maximumRepairCost && (!org.leavesmc.leaves.LeavesConfig.modify.avoidAnvilTooExpensive || this.cost.get() == DEFAULT_DENIED_COST) && !this.player.hasInfiniteMaterials()) { // CraftBukkit // Leaves - avoid anvil too expensive
-                 itemStack = ItemStack.EMPTY;
+                 result = ItemStack.EMPTY;
              }
  
+-- 
+2.53.0.windows.1
+
