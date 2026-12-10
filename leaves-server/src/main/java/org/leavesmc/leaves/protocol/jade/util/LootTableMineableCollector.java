@@ -50,20 +50,12 @@ public class LootTableMineableCollector {
 
     @SuppressWarnings("unchecked")
     private static Optional<Holder<LootItemCondition>> getCondition(LootPoolEntryContainer entry) {
-        try {
-            return (Optional<Holder<LootItemCondition>>) CONDITION_FIELD.get(entry);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
+        return entry.condition;
     }
 
     @SuppressWarnings("unchecked")
     private static HolderSet<LootTable> getNestedTables(NestedLootTable entry) {
-        try {
-            return (HolderSet<LootTable>) NESTED_VALUE_FIELD.get(entry);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
+        return entry.value;
     }
 
     public static @NotNull List<Block> execute(HolderGetter<LootTable> lootRegistry, ItemStack toolItem) {
