@@ -19,16 +19,12 @@ import net.minecraft.world.level.storage.loot.predicates.MatchTool;
 import org.jetbrains.annotations.NotNull;
 import org.leavesmc.leaves.protocol.jade.tool.ShearsToolHandler;
 
-import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Optional;
 
 public class LootTableMineableCollector {
 
-    // 26.3: LootPoolEntryContainer#condition 为 protected、NestedLootTable#value 为 private，
-    // 本类不在同包内，暂用反射读取（更彻底的做法是在 minecraft 源上补 Leaves 可见性补丁）。
-    private static final Field CONDITION_FIELD = findField(LootPoolEntryContainer.class, "condition");
-    private static final Field NESTED_VALUE_FIELD = findField(NestedLootTable.class, "value");
+    // 26.3 已补 condition/value 的 public 可见性补丁（0143），此处直接访问。
 
     private final HolderGetter<LootTable> lootRegistry;
     private final ItemStack toolItem;
@@ -38,22 +34,11 @@ public class LootTableMineableCollector {
         this.toolItem = toolItem;
     }
 
-    private static Field findField(Class<?> owner, String name) {
-        try {
-            Field field = owner.getDeclaredField(name);
-            field.setAccessible(true);
-            return field;
-        } catch (ReflectiveOperationException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
 
-    @SuppressWarnings("unchecked")
     private static Optional<Holder<LootItemCondition>> getCondition(LootPoolEntryContainer entry) {
         return entry.condition;
     }
 
-    @SuppressWarnings("unchecked")
     private static HolderSet<LootTable> getNestedTables(NestedLootTable entry) {
         return entry.value;
     }
