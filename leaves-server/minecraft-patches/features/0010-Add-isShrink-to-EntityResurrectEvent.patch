@@ -1,27 +1,33 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Wed, 30 Mar 2022 08:58:45 +0000
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 13:04:22 +0800
 Subject: [PATCH] Add isShrink to EntityResurrectEvent
 
+---
+ net/minecraft/world/entity/LivingEntity.java | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index 8968ca0dffc42bd74c5159e5d602361dd016ef88..96b9e04867a44a2f92120ab69562b956c8c021b7 100644
+index 5503827..b676933 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -1752,14 +1752,14 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
-             }
+@@ -1781,14 +1781,14 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+         }
  
-             final org.bukkit.inventory.EquipmentSlot handSlot = (hand != null) ? org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand) : null;
--            final EntityResurrectEvent event = new EntityResurrectEvent((org.bukkit.entity.LivingEntity) this.getBukkitEntity(), handSlot);
-+            final EntityResurrectEvent event = new EntityResurrectEvent((org.bukkit.entity.LivingEntity) this.getBukkitEntity(), handSlot, true); // Leaves - can dont shrink
-             event.setCancelled(itemStack == null);
-             this.level().getCraftServer().getPluginManager().callEvent(event);
-             if (event.isCancelled()) {
-                 // Set death protection to null as the event was cancelled. Prevent any attempt at resurrection.
-                 deathProtection = null;
-             } else {
--                if (!itemInHand.isEmpty() && itemStack != null) { // Paper - only reduce item if actual totem was found
-+                if (!itemInHand.isEmpty() && itemStack != null && event.isShrink()) { // Paper - only reduce item if actual totem was found // Leaves - can dont shrink
-                     itemInHand.shrink(1);
-                 }
-                 // Paper start - fix NPE when pre-cancelled EntityResurrectEvent is uncancelled
+         final org.bukkit.inventory.EquipmentSlot handSlot = (usedHand != null) ? org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(usedHand) : null;
+-        final EntityResurrectEvent event = new EntityResurrectEvent(this.getBukkitEntity(), handSlot);
++        final EntityResurrectEvent event = new EntityResurrectEvent(this.getBukkitEntity(), handSlot, true); // Leaves - can dont shrink
+         event.setCancelled(protectionItem == null);
+         this.level().getCraftServer().getPluginManager().callEvent(event);
+         if (event.isCancelled()) {
+             // Set death protection to null as the event was cancelled. Prevent any attempt at resurrection.
+             protection = null;
+         } else {
+-            if (!itemStack.isEmpty() && protectionItem != null) { // Paper - only reduce item if actual totem was found
++            if (!itemStack.isEmpty() && protectionItem != null && event.isShrink()) { // Paper - only reduce item if actual totem was found // Leaves - can dont shrink
+                 itemStack.shrink(1);
+             }
+             // Paper start - fix NPE when pre-cancelled EntityResurrectEvent is uncancelled
+-- 
+2.53.0.windows.1
+
