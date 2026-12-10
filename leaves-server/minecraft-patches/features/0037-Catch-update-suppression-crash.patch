@@ -1,14 +1,25 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Fri, 17 Mar 2023 15:57:08 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 14:10:57 +0800
 Subject: [PATCH] Catch update suppression crash
 
+---
+ net/minecraft/network/PacketProcessor.java          | 13 +++++++++++++
+ net/minecraft/server/MinecraftServer.java           |  9 +++++++++
+ net/minecraft/server/level/ServerLevel.java         |  5 +++++
+ net/minecraft/server/level/ServerPlayer.java        |  6 ++++++
+ net/minecraft/world/entity/Entity.java              | 12 +++++++++++-
+ .../world/level/block/ShulkerBoxBlock.java          | 12 +++++++++++-
+ .../world/level/block/state/StateHolder.java        | 11 ++++++++++-
+ net/minecraft/world/level/chunk/LevelChunk.java     |  3 ++-
+ .../world/level/redstone/NeighborUpdater.java       | 13 +++++++++++++
+ 9 files changed, 80 insertions(+), 4 deletions(-)
 
 diff --git a/net/minecraft/network/PacketProcessor.java b/net/minecraft/network/PacketProcessor.java
-index d501168e40f951ee37efcbc464c3ab1307051060..8bf21ede4d7d7c1b05acd05b4b3d3dfcb36b2fb6 100644
+index 408cb99..7c4d0ab 100644
 --- a/net/minecraft/network/PacketProcessor.java
 +++ b/net/minecraft/network/PacketProcessor.java
-@@ -97,7 +97,20 @@ public class PacketProcessor implements AutoCloseable {
+@@ -95,7 +95,20 @@ public class PacketProcessor implements AutoCloseable {
              if (this.listener.shouldHandleMessage(this.packet)) {
                  try {
                      this.packet.handle(this.listener);
@@ -18,43 +29,43 @@ index d501168e40f951ee37efcbc464c3ab1307051060..8bf21ede4d7d7c1b05acd05b4b3d3dfc
 +                        exception.providePlayer(gamePacketListener.player);
 +                    }
 +                    exception.consume();
-                 } catch (Exception var3) {
-+                    if (var3.getCause() instanceof org.leavesmc.leaves.util.UpdateSuppressionException exception) {
+                 } catch (Exception e) {
++                    if (e.getCause() instanceof org.leavesmc.leaves.util.UpdateSuppressionException exception) {
 +                        if (this.listener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl gamePacketListener) {
 +                            exception.providePlayer(gamePacketListener.player);
 +                        }
 +                        exception.consume();
 +                    }
 +                    // Leaves end - update suppression crash fix
-                     if (var3 instanceof ReportedException reportedException && reportedException.getCause() instanceof OutOfMemoryError) {
-                         throw PacketUtils.makeReportedException(var3, this.packet, this.listener);
+                     if (e instanceof ReportedException re && re.getCause() instanceof OutOfMemoryError) {
+                         throw PacketUtils.makeReportedException(e, this.packet, this.listener);
                      }
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index b148841f83e33646dc2bf56218a1c25f5407f695..9ff3d51bf0af60d6ea9ca658cc1f0c988cf91a6c 100644
+index 1ed5a8a..b1fefd6 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1821,7 +1821,16 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1810,7 +1810,16 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
  
              try {
-                 serverLevel.tick(hasTimeLeft);
+                 level.tick(haveTime);
 +            // Leaves start - update suppression crash fix
 +            } catch (org.leavesmc.leaves.util.UpdateSuppressionException exception) {
-+                exception.provideLevel(serverLevel);
++                exception.provideLevel(level);
 +                exception.consume();
-             } catch (Throwable var7) {
-+                if (var7.getCause() instanceof org.leavesmc.leaves.util.UpdateSuppressionException exception) {
-+                    exception.provideLevel(serverLevel);
+             } catch (Throwable t) {
++                if (t.getCause() instanceof org.leavesmc.leaves.util.UpdateSuppressionException exception) {
++                    exception.provideLevel(level);
 +                    exception.consume();
 +                }
 +                // Leaves end - update suppression crash fix
-                 CrashReport crashReport = CrashReport.forThrowable(var7, "Exception ticking world");
-                 serverLevel.fillReportDetails(crashReport);
-                 throw new ReportedException(crashReport);
+                 CrashReport report = CrashReport.forThrowable(t, "Exception ticking world");
+                 level.fillReportDetails(report);
+                 throw new ReportedException(report);
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index a8c54d7e6c95fd3dd83e119f01bf6d13378abf3b..a26ecb47170a8fb3189f9a468ac7db21f7cbb077 100644
+index 23bcd4d..1b8fd5b 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -857,6 +857,11 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
+@@ -917,6 +917,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
                                      if (org.leavesmc.leaves.LeavesConfig.performance.remove.tickGuardLambda) {
                                          try {
                                              this.tickNonPassenger(entity); // Leaves - changed
@@ -67,10 +78,10 @@ index a8c54d7e6c95fd3dd83e119f01bf6d13378abf3b..a26ecb47170a8fb3189f9a468ac7db21
                                              if (throwable instanceof ThreadDeath) throw throwable; // Paper
                                              // Paper start - Prevent block entity and entity crashes
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index a369af5337126fcaebafcb1d1643a6c18b252f00..5b0b3735caa2ddbcb83d3adc29126205fa4bf131 100644
+index a116504..859302f 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -899,6 +899,12 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -915,6 +915,12 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
                  ((org.bukkit.craftbukkit.CraftWorldBorder) this.getBukkitEntity().getWorldBorder()).getHandle().tick();
              }
              // CraftBukkit end
@@ -79,43 +90,43 @@ index a369af5337126fcaebafcb1d1643a6c18b252f00..5b0b3735caa2ddbcb83d3adc29126205
 +            exception.providePlayer(this);
 +            exception.provideLevel(this.level());
 +            exception.consume();
-+        // Leaves start - update suppression crash fix
-         } catch (Throwable var4) {
-             CrashReport crashReport = CrashReport.forThrowable(var4, "Ticking player");
-             CrashReportCategory crashReportCategory = crashReport.addCategory("Player being ticked");
++        // Leaves end - update suppression crash fix
+         } catch (Throwable t) {
+             CrashReport report = CrashReport.forThrowable(t, "Ticking player");
+             CrashReportCategory category = report.addCategory("Player being ticked");
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 044d8a7175abe573ff08b4c6a0be3a0c19efd5a6..0e5210ee87e31c9d23488d80eb832d9a1bcf91b9 100644
+index bb7f34e..071ca0c 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -1382,9 +1382,19 @@ public abstract class Entity implements SyncedDataHolder, DebugValueSource, Name
-                     this.walkingStepSound(pos, state);
-                 }
+@@ -1513,9 +1513,19 @@ public abstract class Entity
+                 this.walkingStepSound(pos, blockState);
+             }
  
-+                // Leaves start - update suppression crash fix
-                 if (broadcastGameEvent) {
--                    this.level().gameEvent(GameEvent.STEP, this.position(), GameEvent.Context.of(this, state));
-+                    try {
-+                        this.level().gameEvent(net.minecraft.world.level.gameevent.GameEvent.STEP, this.position(), net.minecraft.world.level.gameevent.GameEvent.Context.of(this, state));
-+                    } catch (org.leavesmc.leaves.util.UpdateSuppressionException exception) {
-+                        exception.provideBlock(level, pos, state.getBlock());
-+                        if (this instanceof net.minecraft.server.level.ServerPlayer player) {
-+                            exception.providePlayer(player);
-+                        }
-+                        exception.consume();
++            // Leaves start - update suppression crash fix
+             if (shouldVibrate) {
+-                this.level().gameEvent(GameEvent.STEP, this.position(), GameEvent.Context.of(this, blockState));
++                try {
++                    this.level().gameEvent(net.minecraft.world.level.gameevent.GameEvent.STEP, this.position(), net.minecraft.world.level.gameevent.GameEvent.Context.of(this, blockState));
++                } catch (org.leavesmc.leaves.util.UpdateSuppressionException exception) {
++                    exception.provideBlock(level, pos, blockState.getBlock());
++                    if (this instanceof net.minecraft.server.level.ServerPlayer player) {
++                        exception.providePlayer(player);
 +                    }
-                 }
-+                // Leaves end - update suppression crash fix
++                    exception.consume();
++                }
+             }
++            // Leaves end - update suppression crash fix
  
-                 return true;
-             } else {
+             return true;
+         } else {
 diff --git a/net/minecraft/world/level/block/ShulkerBoxBlock.java b/net/minecraft/world/level/block/ShulkerBoxBlock.java
-index cb0471b06c33d1f79ba5b7a9b6036ba6b089d2be..02f3e470ed70de87deeb8180f50da11724bf5198 100644
+index 9e10485..8e06a91 100644
 --- a/net/minecraft/world/level/block/ShulkerBoxBlock.java
 +++ b/net/minecraft/world/level/block/ShulkerBoxBlock.java
-@@ -181,7 +181,17 @@ public class ShulkerBoxBlock extends BaseEntityBlock {
+@@ -171,7 +171,17 @@ public class ShulkerBoxBlock extends BaseEntityBlock {
  
      @Override
-     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+     protected int getAnalogOutputSignal(final BlockState state, final Level level, final BlockPos pos, final Direction direction) {
 -        return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
 +        // Leaves start - update suppression crash fix
 +        try {
@@ -130,12 +141,12 @@ index cb0471b06c33d1f79ba5b7a9b6036ba6b089d2be..02f3e470ed70de87deeb8180f50da117
 +        // Leaves end - update suppression crash fix
      }
  
-     public static Block getBlockByColor(@Nullable DyeColor color) {
+     public @Nullable DyeColor getColor() {
 diff --git a/net/minecraft/world/level/block/state/StateHolder.java b/net/minecraft/world/level/block/state/StateHolder.java
-index c020d1944a25e2cd247e30a97c35bf93731d694a..10c15a3d355f39a3b8e709bffc3fc052bfa7be34 100644
+index cbdef9d..a1fdec5 100644
 --- a/net/minecraft/world/level/block/state/StateHolder.java
 +++ b/net/minecraft/world/level/block/state/StateHolder.java
-@@ -104,7 +104,16 @@ public abstract class StateHolder<O, S> implements ca.spottedleaf.moonrise.patch
+@@ -117,7 +117,16 @@ public abstract class StateHolder<O, S> implements ca.spottedleaf.moonrise.patch
          if (ret != null) {
              return ret;
          }
@@ -154,50 +165,53 @@ index c020d1944a25e2cd247e30a97c35bf93731d694a..10c15a3d355f39a3b8e709bffc3fc052
      }
  
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index e7fa4e132e88b24789ed30eb3248994f21ffd6bd..670459abcc6f32bdc6d4742f6710585fda83ac83 100644
+index 04063b0..226f463 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -378,7 +378,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
-             if (blockState == state) {
-                 return null;
-             } else {
--                Block block = state.getBlock();
-+                Block block = state.getBlock(); try { // Leaves start - update suppression crash fix
-                 this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING).update(i, y, i2, state);
-                 this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES).update(i, y, i2, state);
-                 this.heightmaps.get(Heightmap.Types.OCEAN_FLOOR).update(i, y, i2, state);
-@@ -452,6 +452,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
-                     this.markUnsaved();
-                     return blockState;
-                 }
-+                } catch (org.leavesmc.leaves.util.UpdateSuppressionException e) { e.provideBlock(level, pos, block); throw e; } // Leaves - update suppression crash fix
-             }
+@@ -384,7 +384,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+             return null;
          }
+ 
+-        Block newBlock = state.getBlock();
++        Block newBlock = state.getBlock(); try { // Leaves start - update suppression crash fix
+         this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING).update(localX, y, localZ, state);
+         this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES).update(localX, y, localZ, state);
+         this.heightmaps.get(Heightmap.Types.OCEAN_FLOOR).update(localX, y, localZ, state);
+@@ -453,6 +453,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+ 
+         this.markUnsaved();
+         return oldState;
++        } catch (org.leavesmc.leaves.util.UpdateSuppressionException e) { e.provideBlock(this.level, pos, newBlock); throw e; } // Leaves - update suppression crash fix
      }
+ 
+     @Deprecated
 diff --git a/net/minecraft/world/level/redstone/NeighborUpdater.java b/net/minecraft/world/level/redstone/NeighborUpdater.java
-index 87512434ccd8d46d8db718228c790465c64b2c20..b867a58eb2c954c49f80acfda7575114dfccecd4 100644
+index 041ed95..5cf6945 100644
 --- a/net/minecraft/world/level/redstone/NeighborUpdater.java
 +++ b/net/minecraft/world/level/redstone/NeighborUpdater.java
-@@ -60,9 +60,22 @@ public interface NeighborUpdater {
-             state.handleNeighborChanged(level, pos, neighborBlock, orientation, movedByPiston);
+@@ -84,9 +84,22 @@ public interface NeighborUpdater {
+             state.handleNeighborChanged(level, pos, changedBlock, orientation, movedByPiston);
              // Spigot start
          } catch (StackOverflowError ex) {
 +            // Leaves start - update suppression crash fix
 +            if (org.leavesmc.leaves.LeavesConfig.modify.updateSuppressionCrashFix) {
-+                throw new org.leavesmc.leaves.util.UpdateSuppressionException(pos, level, neighborBlock, null, ex);
++                throw new org.leavesmc.leaves.util.UpdateSuppressionException(pos, level, changedBlock, null, ex);
 +            }
              level.lastPhysicsProblem = pos.immutable();
              // Spigot end
-         } catch (Throwable var9) {
+         } catch (Throwable t) {
 +            if (org.leavesmc.leaves.LeavesConfig.modify.updateSuppressionCrashFix) {
-+                if (var9 instanceof org.leavesmc.leaves.util.UpdateSuppressionException ue) {
-+                    ue.provideBlock(level, pos, neighborBlock);
++                if (t instanceof org.leavesmc.leaves.util.UpdateSuppressionException ue) {
++                    ue.provideBlock(level, pos, changedBlock);
 +                    throw ue;
 +                } else {
-+                    throw new org.leavesmc.leaves.util.UpdateSuppressionException(pos, level, neighborBlock, null, var9);
++                    throw new org.leavesmc.leaves.util.UpdateSuppressionException(pos, level, changedBlock, null, t);
 +                }
 +            }
 +            // Leaves end - update suppression crash fix
-             CrashReport crashReport = CrashReport.forThrowable(var9, "Exception while updating neighbours");
-             CrashReportCategory crashReportCategory = crashReport.addCategory("Block being updated");
-             crashReportCategory.setDetail(
+             CrashReport report = CrashReport.forThrowable(t, "Exception while updating neighbours");
+             CrashReportCategory category = report.addCategory("Block being updated");
+             category.setDetail(
+-- 
+2.53.0.windows.1
+

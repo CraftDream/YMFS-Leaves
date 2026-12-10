@@ -1,22 +1,21 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Tue, 18 Jul 2023 13:14:15 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 14:19:44 +0800
 Subject: [PATCH] Faster chunk serialization
 
-This patch is Powered by Leaf(https://github.com/Winds-Studio/Leaf)
-License: GPL-3.0 (https://www.gnu.org/licenses/gpl-3.0.html)
-
-This patch is based on the following mixins:
-* "net/caffeinemc/mods/lithium/mixin/chunk/palette/StrategyMixin.java"
-By: 2No2Name <2No2Name@web.de>
-As part of: Lithium (https://github.com/CaffeineMC/lithium)
-Licensed under: LGPL-3.0 (https://www.gnu.org/licenses/lgpl-3.0.html)
+---
+ net/minecraft/util/BitStorage.java            |   2 +
+ net/minecraft/util/SimpleBitStorage.java      |  41 +++++++
+ net/minecraft/util/ZeroBitStorage.java        |   2 +
+ .../world/level/chunk/HashMapPalette.java     |   8 ++
+ .../world/level/chunk/PalettedContainer.java  | 116 +++++++++++++++++-
+ 5 files changed, 163 insertions(+), 6 deletions(-)
 
 diff --git a/net/minecraft/util/BitStorage.java b/net/minecraft/util/BitStorage.java
-index 02502d50f0255f5bbcc0ecb965abb48cc1a112da..0abb6a2886cd80889307d4bc596513837154810d 100644
+index a8205af..116923e 100644
 --- a/net/minecraft/util/BitStorage.java
 +++ b/net/minecraft/util/BitStorage.java
-@@ -38,4 +38,6 @@ public interface BitStorage extends ca.spottedleaf.moonrise.patches.block_counti
+@@ -59,4 +59,6 @@ public interface BitStorage extends ca.spottedleaf.moonrise.patches.block_counti
          return ret;
      }
      // Paper end - block counting
@@ -24,10 +23,10 @@ index 02502d50f0255f5bbcc0ecb965abb48cc1a112da..0abb6a2886cd80889307d4bc59651383
 +    <T> void compact(net.minecraft.world.level.chunk.Palette<T> srcPalette, net.minecraft.world.level.chunk.Palette<T> dstPalette, short[] out, net.minecraft.world.level.chunk.PalettedContainer<T> resizeHandler); // Leaves - Leaf - Lithium - faster chunk serialization
  }
 diff --git a/net/minecraft/util/SimpleBitStorage.java b/net/minecraft/util/SimpleBitStorage.java
-index 08af7687cdbf395116c2ae0c40befa518b796846..8b81dc0526f31cd23ef40fb047046738647ba35d 100644
+index bc48900..b15c8c8 100644
 --- a/net/minecraft/util/SimpleBitStorage.java
 +++ b/net/minecraft/util/SimpleBitStorage.java
-@@ -465,4 +465,45 @@ public class SimpleBitStorage implements BitStorage {
+@@ -508,4 +508,45 @@ public class SimpleBitStorage implements BitStorage {
              super(message);
          }
      }
@@ -74,10 +73,10 @@ index 08af7687cdbf395116c2ae0c40befa518b796846..8b81dc0526f31cd23ef40fb047046738
 +
  }
 diff --git a/net/minecraft/util/ZeroBitStorage.java b/net/minecraft/util/ZeroBitStorage.java
-index 09fd99c9cbd23b5f3c899bfb00c9b89651948ed8..8337ee207a01486516087fcfc99e985a3dcd7dc1 100644
+index 6111ecd..391c920 100644
 --- a/net/minecraft/util/ZeroBitStorage.java
 +++ b/net/minecraft/util/ZeroBitStorage.java
-@@ -80,4 +80,6 @@ public class ZeroBitStorage implements BitStorage {
+@@ -92,4 +92,6 @@ public class ZeroBitStorage implements BitStorage {
          return ret;
      }
      // Paper end - block counting
@@ -85,20 +84,11 @@ index 09fd99c9cbd23b5f3c899bfb00c9b89651948ed8..8337ee207a01486516087fcfc99e985a
 +    @Override public <T> void compact(net.minecraft.world.level.chunk.Palette<T> srcPalette, net.minecraft.world.level.chunk.Palette<T> dstPalette, short[] out, net.minecraft.world.level.chunk.PalettedContainer<T> resizeHandler) {}  // Leaves - Leaf - Lithium - faster chunk serialization
  }
 diff --git a/net/minecraft/world/level/chunk/HashMapPalette.java b/net/minecraft/world/level/chunk/HashMapPalette.java
-index 5b9346b25aa01db9f3c36e243f46846b87a6eb75..9f39eab314ca6a4c22b30d70df423eea4d35cc0f 100644
+index fde0a0e..1a47096 100644
 --- a/net/minecraft/world/level/chunk/HashMapPalette.java
 +++ b/net/minecraft/world/level/chunk/HashMapPalette.java
-@@ -14,7 +14,7 @@ public class HashMapPalette<T> implements Palette<T>, ca.spottedleaf.moonrise.pa
- 
-     // Paper start - optimise palette reads
-     @Override
--    public final T[] moonrise$getRawPalette(final ca.spottedleaf.moonrise.patches.fast_palette.FastPaletteData<T> container) {
-+    public T[] moonrise$getRawPalette(final ca.spottedleaf.moonrise.patches.fast_palette.FastPaletteData<T> container) { // Leaves - Leaf - Lithium - faster hash palette - public final -> public
-         return ((ca.spottedleaf.moonrise.patches.fast_palette.FastPalette<T>)this.values).moonrise$getRawPalette(container);
-     }
-     // Paper end - optimise palette reads
-@@ -28,6 +28,14 @@ public class HashMapPalette<T> implements Palette<T>, ca.spottedleaf.moonrise.pa
-         this(bits, CrudeIncrementalIntIdentityHashBiMap.create((1 << bits) + 1)); // Paper - Perf: Avoid unnecessary resize operation in CrudeIncrementalIntIdentityHashBiMap
+@@ -26,6 +26,14 @@ public class HashMapPalette<T> implements Palette<T> {
+         this.values = values;
      }
  
 +    // Leaves start - Leaf - Lithium - faster hash palette
@@ -109,11 +99,11 @@ index 5b9346b25aa01db9f3c36e243f46846b87a6eb75..9f39eab314ca6a4c22b30d70df423eea
 +    }
 +    // Leaves end - Leaf - Lithium - faster hash palette
 +
-     private HashMapPalette(int bits, CrudeIncrementalIntIdentityHashBiMap<T> values) {
-         this.bits = bits;
-         this.values = values;
+     public static <A> Palette<A> create(final int bits, final List<A> paletteEntries) {
+         return new HashMapPalette<>(bits, paletteEntries);
+     }
 diff --git a/net/minecraft/world/level/chunk/PalettedContainer.java b/net/minecraft/world/level/chunk/PalettedContainer.java
-index 7c8f8772a6fba04dbafdb5dbf8098b6ebce6d6f2..a74b249378e94721eb04579932625e61ecc71041 100644
+index d564338..b06b711 100644
 --- a/net/minecraft/world/level/chunk/PalettedContainer.java
 +++ b/net/minecraft/world/level/chunk/PalettedContainer.java
 @@ -23,6 +23,22 @@ import net.minecraft.util.ZeroBitStorage;
@@ -138,38 +128,44 @@ index 7c8f8772a6fba04dbafdb5dbf8098b6ebce6d6f2..a74b249378e94721eb04579932625e61
 +
      private static final int MIN_PALETTE_BITS = 0;
      public volatile PalettedContainer.Data<T> data; // Paper - optimise collisions - public
-     private final Strategy<T> strategy;
-@@ -338,6 +354,56 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
-     public synchronized PalettedContainerRO.PackedData<T> pack(Strategy<T> strategy) { // Paper - synchronize
+     public final Strategy<T> strategy; // Paper - optimise chunk generation - public
+@@ -353,6 +369,64 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
+         // Paper start - optimise PalettedContainer packing
          this.acquire();
  
 +        // Leaves start - Leaf - Lithium - faster chunk serialization
 +        if (org.leavesmc.leaves.LeavesConfig.performance.fasterChunkSerialization) {
-+            Optional<LongStream> data = Optional.empty();
++            Optional<LongStream> packedStorage = Optional.empty();
 +            List<T> elements = null;
++            int packedBits = 0;
 +            try {
 +                // The palette that will be serialized
 +                org.leavesmc.leaves.lithium.common.world.chunk.LithiumHashPalette<T> hashPalette = null;
 +
-+                final Palette<T> palette = this.data.palette();
-+                final BitStorage storage = this.data.storage();
-+                if (storage instanceof ZeroBitStorage || palette.getSize() == 1) {
++                final Palette<T> leavesPalette = this.data.palette();
++                final BitStorage leavesStorage = this.data.storage();
++                if (leavesStorage instanceof ZeroBitStorage || leavesPalette.getSize() == 1) {
 +                    // If the palette only contains one entry, don't attempt to repack it.
-+                    elements = List.of(palette.valueFor(0));
-+                } else if (palette instanceof org.leavesmc.leaves.lithium.common.world.chunk.LithiumHashPalette<T> lithiumHashPalette) {
++                    elements = List.of(leavesPalette.valueFor(0));
++                    packedBits = strategy.getConfigurationForPaletteSize(1).bitsInStorage();
++                    if (packedBits != 0) {
++                        packedStorage = this.asOptional(new SimpleBitStorage(packedBits, leavesStorage.getSize()).getRaw());
++                    }
++                } else if (leavesPalette instanceof org.leavesmc.leaves.lithium.common.world.chunk.LithiumHashPalette<T> lithiumHashPalette) {
 +                    hashPalette = lithiumHashPalette;
 +                }
 +
 +                if (elements == null) {
-+                    org.leavesmc.leaves.lithium.common.world.chunk.LithiumHashPalette<T> compactedPalette = new org.leavesmc.leaves.lithium.common.world.chunk.LithiumHashPalette<>(storage.getBits());
++                    org.leavesmc.leaves.lithium.common.world.chunk.LithiumHashPalette<T> compactedPalette = new org.leavesmc.leaves.lithium.common.world.chunk.LithiumHashPalette<>(leavesStorage.getBits());
 +                    short[] array = this.getOrCreate(strategy.entryCount());
 +
-+                    storage.compact(this.data.palette(), compactedPalette, array, this);
++                    leavesStorage.compact(this.data.palette(), compactedPalette, array, this);
 +
 +                    // If the palette didn't change during compaction, do a simple copy of the data array
-+                    if (hashPalette != null && hashPalette.getSize() == compactedPalette.getSize() && storage.getBits() == strategy.getConfigurationForPaletteSize(hashPalette.getSize()).bitsInStorage()) { // paletteSize can de-sync from palette - see https://github.com/CaffeineMC/lithium-fabric/issues/279
-+                        data = this.asOptional(storage.getRaw().clone());
++                    if (hashPalette != null && hashPalette.getSize() == compactedPalette.getSize() && leavesStorage.getBits() == strategy.getConfigurationForPaletteSize(hashPalette.getSize()).bitsInStorage()) { // paletteSize can de-sync from palette - see https://github.com/CaffeineMC/lithium-fabric/issues/279
++                        packedStorage = this.asOptional(leavesStorage.getRaw().clone());
 +                        elements = hashPalette.getElements();
++                        packedBits = leavesStorage.getBits();
 +                    } else {
 +                        int bits = strategy.getConfigurationForPaletteSize(compactedPalette.getSize()).bitsInStorage();
 +                        if (bits != 0) {
@@ -180,40 +176,42 @@ index 7c8f8772a6fba04dbafdb5dbf8098b6ebce6d6f2..a74b249378e94721eb04579932625e61
 +                            }
 +
 +                            // We don't need to clone the data array as we are the sole owner of it
-+                            data = this.asOptional(copy.getRaw());
++                            packedStorage = this.asOptional(copy.getRaw());
 +                        }
 +
 +                        elements = compactedPalette.getElements();
++                        packedBits = bits;
 +                    }
 +                }
 +            } finally {
 +                this.release();
 +            }
 +
-+            return new PalettedContainerRO.PackedData<>(elements, data);
++            return new PalettedContainerRO.PackedData<>(elements, packedStorage, packedBits);
 +        }
 +        // Leaves end - Leaf - Lithium - faster chunk serialization
-         PalettedContainerRO.PackedData var14;
++
          try {
-             BitStorage bitStorage = this.data.storage;
-@@ -410,13 +476,43 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
+             final PalettedContainer.Data<T> data = this.data;
+ 
+@@ -481,13 +555,43 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
  
      @Override
-     public void count(PalettedContainer.CountConsumer<T> countConsumer) {
+     public void count(final PalettedContainer.CountConsumer<T> output) {
 -        if (this.data.palette.getSize() == 1) {
--            countConsumer.accept(this.data.palette.valueFor(0), this.data.storage.getSize());
+-            output.accept(this.data.palette.valueFor(0), this.data.storage.getSize());
 -        } else {
--            Int2IntOpenHashMap map = new Int2IntOpenHashMap();
--            this.data.storage.getAll(id -> map.addTo(id, 1));
--            map.int2IntEntrySet().forEach(idEntry -> countConsumer.accept(this.data.palette.valueFor(idEntry.getIntKey()), idEntry.getIntValue()));
+-            Int2IntOpenHashMap counts = new Int2IntOpenHashMap();
+-            this.data.storage.getAll(state -> counts.addTo(state, 1));
+-            counts.int2IntEntrySet().forEach(entry -> output.accept(this.data.palette.valueFor(entry.getIntKey()), entry.getIntValue()));
 +        // Leaves start - Leaf - Lithium - faster chunk serialization
 +        if (!org.leavesmc.leaves.LeavesConfig.performance.fasterChunkSerialization) {
 +            if (this.data.palette.getSize() == 1) {
-+                countConsumer.accept(this.data.palette.valueFor(0), this.data.storage.getSize());
++                output.accept(this.data.palette.valueFor(0), this.data.storage.getSize());
 +            } else {
-+                Int2IntOpenHashMap map = new Int2IntOpenHashMap();
-+                this.data.storage.getAll(id -> map.addTo(id, 1));
-+                map.int2IntEntrySet().forEach(idEntry -> countConsumer.accept(this.data.palette.valueFor(idEntry.getIntKey()), idEntry.getIntValue()));
++                Int2IntOpenHashMap counts = new Int2IntOpenHashMap();
++                this.data.storage.getAll(state -> counts.addTo(state, 1));
++                counts.int2IntEntrySet().forEach(entry -> output.accept(this.data.palette.valueFor(entry.getIntKey()), entry.getIntValue()));
 +            }
 +            return;
 +        }
@@ -223,11 +221,11 @@ index 7c8f8772a6fba04dbafdb5dbf8098b6ebce6d6f2..a74b249378e94721eb04579932625e61
 +        if (len > 4096) {
 +            // VanillaCopy
 +            if (this.data.palette.getSize() == 1) {
-+                countConsumer.accept(this.data.palette.valueFor(0), this.data.storage.getSize());
++                output.accept(this.data.palette.valueFor(0), this.data.storage.getSize());
 +            } else {
-+                Int2IntOpenHashMap map = new Int2IntOpenHashMap();
-+                this.data.storage.getAll(id -> map.addTo(id, 1));
-+                map.int2IntEntrySet().forEach(idEntry -> countConsumer.accept(this.data.palette.valueFor(idEntry.getIntKey()), idEntry.getIntValue()));
++                Int2IntOpenHashMap counts = new Int2IntOpenHashMap();
++                this.data.storage.getAll(state -> counts.addTo(state, 1));
++                counts.int2IntEntrySet().forEach(entry -> output.accept(this.data.palette.valueFor(entry.getIntKey()), entry.getIntValue()));
 +            }
 +        }
 +
@@ -239,10 +237,13 @@ index 7c8f8772a6fba04dbafdb5dbf8098b6ebce6d6f2..a74b249378e94721eb04579932625e61
 +            T obj = this.data.palette().valueFor(i);
 +
 +            if (obj != null) {
-+                countConsumer.accept(obj, counts[i]);
++                output.accept(obj, counts[i]);
 +            }
          }
 +        // Leaves end - Leaf - Lithium - faster chunk serialization
      }
  
      @FunctionalInterface
+-- 
+2.53.0.windows.1
+
