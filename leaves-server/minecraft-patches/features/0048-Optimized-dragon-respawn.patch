@@ -1,27 +1,31 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Tue, 27 Jun 2023 13:22:34 +0800
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 13:29:37 +0800
 Subject: [PATCH] Optimized dragon respawn
 
+---
+ .../block/state/pattern/BlockPattern.java     |  2 +-
+ .../level/dimension/end/EnderDragonFight.java | 64 +++++++++++++++++++
+ 2 files changed, 65 insertions(+), 1 deletion(-)
 
 diff --git a/net/minecraft/world/level/block/state/pattern/BlockPattern.java b/net/minecraft/world/level/block/state/pattern/BlockPattern.java
-index f834d487136627c07c893b8d68a6929ed46f20b9..7278bd208552b860145dc2d68fe84014c3508610 100644
+index ed5a5fb..fc45703 100644
 --- a/net/minecraft/world/level/block/state/pattern/BlockPattern.java
 +++ b/net/minecraft/world/level/block/state/pattern/BlockPattern.java
 @@ -57,7 +57,7 @@ public class BlockPattern {
-         return this.matches(pos, finger, thumb, loadingCache);
+         return this.matches(origin, forwards, up, cache);
      }
  
--    private BlockPattern.@Nullable BlockPatternMatch matches(BlockPos pos, Direction finger, Direction thumb, LoadingCache<BlockPos, BlockInWorld> cache) {
-+    public BlockPattern.@Nullable BlockPatternMatch matches(BlockPos pos, Direction finger, Direction thumb, LoadingCache<BlockPos, BlockInWorld> cache) { // Leaves - private -> public
-         for (int i = 0; i < this.width; i++) {
-             for (int i1 = 0; i1 < this.height; i1++) {
-                 for (int i2 = 0; i2 < this.depth; i2++) {
-diff --git a/net/minecraft/world/level/dimension/end/EndDragonFight.java b/net/minecraft/world/level/dimension/end/EndDragonFight.java
-index 04b03940a8c7d0d1e04298d7bcbe245a4174f7d8..82d40effe5e8dafec60c25b97f45c1188d0e6d28 100644
---- a/net/minecraft/world/level/dimension/end/EndDragonFight.java
-+++ b/net/minecraft/world/level/dimension/end/EndDragonFight.java
-@@ -270,7 +270,67 @@ public class EndDragonFight {
+-    private BlockPattern.@Nullable BlockPatternMatch matches(
++    public BlockPattern.@Nullable BlockPatternMatch matches( // Leaves - private -> public
+         final BlockPos origin, final Direction forwards, final Direction up, final LoadingCache<BlockPos, BlockInWorld> cache
+     ) {
+         for (int x = 0; x < this.width; x++) {
+diff --git a/net/minecraft/world/level/dimension/end/EnderDragonFight.java b/net/minecraft/world/level/dimension/end/EnderDragonFight.java
+index 5440b18..64cc4ed 100644
+--- a/net/minecraft/world/level/dimension/end/EnderDragonFight.java
++++ b/net/minecraft/world/level/dimension/end/EnderDragonFight.java
+@@ -318,7 +318,66 @@ public class EnderDragonFight extends SavedData {
          return false;
      }
  
@@ -84,20 +88,22 @@ index 04b03940a8c7d0d1e04298d7bcbe245a4174f7d8..82d40effe5e8dafec60c25b97f45c118
 +
 +            return null;
 +        }
-+        // Leaves end - optimizedDragonRespawn
 +
-         ChunkPos chunkPos = new ChunkPos(this.origin);
+         ChunkPos chunkOrigin = ChunkPos.containing(this.origin);
  
-         for (int i = -8 + chunkPos.x; i <= 8 + chunkPos.x; i++) {
-@@ -567,6 +627,11 @@ public class EndDragonFight {
+         for (int x = -8 + chunkOrigin.x(); x <= 8 + chunkOrigin.x(); x++) {
+@@ -615,6 +674,11 @@ public class EnderDragonFight extends SavedData {
      }
  
-     public boolean respawnDragon(List<EndCrystal> crystals) { // CraftBukkit - return boolean
+     public boolean respawnDragon(final List<EndCrystal> crystals) { // CraftBukkit - return boolean
 +        // Leaves - start optimizedDragonRespawn
 +        cachePortalChunkIteratorX = -8;
 +        cachePortalChunkIteratorZ = -8;
 +        cachePortalOriginIteratorY = -1;
 +        // Leaves - end optimizedDragonRespawn
          if (this.dragonKilled && this.respawnStage == null) {
-             for (BlockPattern.BlockPatternMatch blockPatternMatch = this.findExitPortal(); blockPatternMatch != null; blockPatternMatch = this.findExitPortal()) {
-                 for (int i = 0; i < this.exitPortalPattern.getWidth(); i++) {
+             for (BlockPattern.BlockPatternMatch portal = this.findExitPortal(); portal != null; portal = this.findExitPortal()) {
+                 for (int x = 0; x < this.exitPortalPattern.getWidth(); x++) {
+-- 
+2.53.0.windows.1
+
