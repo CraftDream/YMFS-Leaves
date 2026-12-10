@@ -3,12 +3,9 @@ From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 13:04:22 +0800
 Subject: [PATCH] Add isShrink to EntityResurrectEvent
 
----
- net/minecraft/world/entity/LivingEntity.java | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index 5503827..b676933 100644
+index 55038279a29eea747e9c2f873beb1db3348e5dba..b6769333331ed95ce5ee3277d487c696f5210c4f 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
 @@ -1781,14 +1781,14 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
@@ -28,6 +25,3 @@ index 5503827..b676933 100644
                  itemStack.shrink(1);
              }
              // Paper start - fix NPE when pre-cancelled EntityResurrectEvent is uncancelled
--- 
-2.53.0.windows.1
-

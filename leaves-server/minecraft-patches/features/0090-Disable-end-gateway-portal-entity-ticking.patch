@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:52:04 +0800
+Subject: [PATCH] Disable end gateway portal entity ticking
+
+
+diff --git a/net/minecraft/world/level/block/EndGatewayBlock.java b/net/minecraft/world/level/block/EndGatewayBlock.java
+index 3016dedda385712f8446fc6d70a9e991ef544a7a..2a1a830f547fd6fa54e5852b718c0aba8233930c 100644
+--- a/net/minecraft/world/level/block/EndGatewayBlock.java
++++ b/net/minecraft/world/level/block/EndGatewayBlock.java
+@@ -118,8 +118,10 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
+             if (teleportPosition == null) {
+                 return null;
+             } else {
++                // Leaves start - Disable end gateway portal entity ticking
++                TeleportTransition.PostTeleportTransition postTeleportTransition = org.leavesmc.leaves.LeavesConfig.modify.oldMC.disableGatewayPortalEntityTicking ? TeleportTransition.DO_NOTHING : TeleportTransition.PLACE_PORTAL_TICKET;
+                 return entity instanceof ThrownEnderpearl
+-                    ? new TeleportTransition(currentLevel, teleportPosition, Vec3.ZERO, 0.0F, 0.0F, Set.of(), TeleportTransition.PLACE_PORTAL_TICKET).withCause(org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.END_GATEWAY) // CraftBukkit
++                    ? new TeleportTransition(currentLevel, teleportPosition, Vec3.ZERO, 0.0F, 0.0F, Set.of(), postTeleportTransition).withCause(org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.END_GATEWAY) // CraftBukkit
+                     : new TeleportTransition(
+                         currentLevel,
+                         teleportPosition,
+@@ -127,8 +129,9 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
+                         0.0F,
+                         0.0F,
+                         Relative.union(Relative.DELTA, Relative.ROTATION),
+-                        TeleportTransition.PLACE_PORTAL_TICKET
++                        postTeleportTransition
+                     ).withCause(org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.END_GATEWAY);  // CraftBukkit;
++                // Leaves end - Disable end gateway portal entity ticking
+             }
+         } else {
+             return null;

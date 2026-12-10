@@ -3,12 +3,9 @@ From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 13:04:50 +0800
 Subject: [PATCH] Movable Budding Amethyst
 
----
- net/minecraft/world/level/block/BuddingAmethystBlock.java | 8 ++++++++
- 1 file changed, 8 insertions(+)
 
 diff --git a/net/minecraft/world/level/block/BuddingAmethystBlock.java b/net/minecraft/world/level/block/BuddingAmethystBlock.java
-index 15d58eb..c5de548 100644
+index 15d58eb7b6a24d28e1ed092f654db62c5230c61f..c5de54827ba65ab4b2d0615c9f4577711b9bf814 100644
 --- a/net/minecraft/world/level/block/BuddingAmethystBlock.java
 +++ b/net/minecraft/world/level/block/BuddingAmethystBlock.java
 @@ -51,4 +51,12 @@ public class BuddingAmethystBlock extends AmethystBlock {
@@ -24,6 +21,3 @@ index 15d58eb..c5de548 100644
 +    }
 +    // Leaves end - budding amethyst can push by piston
  }
--- 
-2.53.0.windows.1
-

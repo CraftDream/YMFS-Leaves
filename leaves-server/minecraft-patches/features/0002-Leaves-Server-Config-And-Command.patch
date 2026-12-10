@@ -1,15 +1,11 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 00:42:09 +0800
-Subject: [PATCH 2/2] Leaves Server Config And Command
+Subject: [PATCH] Leaves Server Config And Command
 
----
- net/minecraft/server/MinecraftServer.java           | 1 +
- net/minecraft/server/dedicated/DedicatedServer.java | 2 ++
- 2 files changed, 3 insertions(+)
 
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 29d137a..aceab5b 100644
+index 29d137a7f537d8714f1c378c6b2885a48d47edb3..aceab5b5bf5b2a2a484c6e75dbf3f5d59e9df3f9 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
 @@ -2307,6 +2307,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
@@ -21,7 +17,7 @@ index 29d137a..aceab5b 100644
                  this.resources = newResources;
                  this.packRepository.setSelected(packsToEnable, false); // Paper - add pendingReload flag to determine required pack loading - false as this is *after* a reload (see above)
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index d7317d2..2fcc8d1 100644
+index d7317d209ed5c150f732878bd1abc703e03b9379..2fcc8d18dddff4e2bca2a7c782465f162a93e2e0 100644
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
 @@ -251,6 +251,8 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
@@ -33,6 +29,3 @@ index d7317d2..2fcc8d1 100644
          com.destroystokyo.paper.Metrics.PaperMetrics.startMetrics(); // Paper - start metrics // Leaves - down
  
          // this.worldData.setGameType(properties.gameMode.get()); // CraftBukkit - moved to world loading
--- 
-2.53.0.windows.1
-

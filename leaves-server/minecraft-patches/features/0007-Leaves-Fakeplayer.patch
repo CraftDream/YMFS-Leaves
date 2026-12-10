@@ -3,33 +3,9 @@ From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 13:02:50 +0800
 Subject: [PATCH] Leaves Fakeplayer
 
----
- net/minecraft/network/Connection.java         |  2 +-
- net/minecraft/server/MinecraftServer.java     | 16 ++++++++++++-
- net/minecraft/server/PlayerAdvancements.java  |  5 ++++
- .../server/commands/BanIpCommands.java        |  6 +++++
- .../server/commands/BanPlayerCommands.java    | 16 ++++++++++++-
- .../server/commands/KickCommand.java          | 16 ++++++++++++-
- net/minecraft/server/commands/OpCommand.java  |  1 +
- .../server/dedicated/DedicatedServer.java     |  2 ++
- net/minecraft/server/level/ChunkMap.java      |  7 ++++++
- net/minecraft/server/level/ServerLevel.java   | 18 ++++++++++++++
- net/minecraft/server/level/ServerPlayer.java  | 11 ++++++---
- .../players/CachedUserNameToIdResolver.java   |  6 +++++
- net/minecraft/server/players/NameAndId.java   | 14 +++++++----
- net/minecraft/server/players/PlayerList.java  | 24 ++++++++++++++++---
- .../waypoints/ServerWaypointManager.java      | 10 ++++++++
- net/minecraft/world/entity/Entity.java        |  4 ++--
- net/minecraft/world/entity/LivingEntity.java  | 21 ++++++++++++++--
- net/minecraft/world/entity/player/Player.java | 10 ++++++--
- .../world/entity/projectile/FishingHook.java  |  2 +-
- .../entity/vehicle/boat/AbstractBoat.java     | 12 ++++++++++
- net/minecraft/world/item/ItemStack.java       | 16 ++++++++++++-
- .../world/level/levelgen/PhantomSpawner.java  |  5 ++++
- 22 files changed, 201 insertions(+), 23 deletions(-)
 
 diff --git a/net/minecraft/network/Connection.java b/net/minecraft/network/Connection.java
-index 76596e8..8a9803c 100644
+index 76596e87945f0b95af8032338a64817a8faed4d0..8a9803c569510528e72be0a734063157cb7c2cb8 100644
 --- a/net/minecraft/network/Connection.java
 +++ b/net/minecraft/network/Connection.java
 @@ -73,7 +73,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
@@ -42,7 +18,7 @@ index 76596e8..8a9803c 100644
      private boolean disconnectionHandled;
      private int receivedPackets;
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index abe670a..dae4b39 100644
+index abe670a26f401bcd52d8f5e95a6af0f46a152006..dae4b39b73f2bd31230730c9f3dabb99ab0b65ec 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
 @@ -294,6 +294,8 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
@@ -97,7 +73,7 @@ index abe670a..dae4b39 100644
          @Override
          public void close() {
 diff --git a/net/minecraft/server/PlayerAdvancements.java b/net/minecraft/server/PlayerAdvancements.java
-index df4f74c..8b229f0 100644
+index df4f74ccedd50fe50c857128d1cf73b92a64cda1..8b229f0e0d8eda2d8719b361c7057e4d45135133 100644
 --- a/net/minecraft/server/PlayerAdvancements.java
 +++ b/net/minecraft/server/PlayerAdvancements.java
 @@ -167,6 +167,11 @@ public class PlayerAdvancements {
@@ -113,7 +89,7 @@ index df4f74c..8b229f0 100644
          AdvancementProgress progress = this.getOrStartProgress(holder);
          boolean wasDone = progress.isDone();
 diff --git a/net/minecraft/server/commands/BanIpCommands.java b/net/minecraft/server/commands/BanIpCommands.java
-index dee5e12..922afd5 100644
+index dee5e12db878c13392083a46496de88d0b5924c3..922afd5e0fad3519ff2d7dc692574e5f65f119d6 100644
 --- a/net/minecraft/server/commands/BanIpCommands.java
 +++ b/net/minecraft/server/commands/BanIpCommands.java
 @@ -40,6 +40,12 @@ public class BanIpCommands {
@@ -130,7 +106,7 @@ index dee5e12..922afd5 100644
                  return banIp(source, player.getIpAddress(), reason);
              } else {
 diff --git a/net/minecraft/server/commands/BanPlayerCommands.java b/net/minecraft/server/commands/BanPlayerCommands.java
-index c87bc86..4f2b633 100644
+index c87bc86c57fde9d92e3927bdead5cdaf2e935744..4f2b6337e7ec44cb6afbff1e6436a48211e51e1f 100644
 --- a/net/minecraft/server/commands/BanPlayerCommands.java
 +++ b/net/minecraft/server/commands/BanPlayerCommands.java
 @@ -38,8 +38,16 @@ public class BanPlayerCommands {
@@ -166,7 +142,7 @@ index c87bc86..4f2b633 100644
              return count;
          }
 diff --git a/net/minecraft/server/commands/KickCommand.java b/net/minecraft/server/commands/KickCommand.java
-index bf361ef..0e0ee9e 100644
+index bf361ef4cbf2a55b8bba5a75111257fb2d6d471f..0e0ee9e3bf0bc57640db4d88ba4e89d99c7b3237 100644
 --- a/net/minecraft/server/commands/KickCommand.java
 +++ b/net/minecraft/server/commands/KickCommand.java
 @@ -40,8 +40,16 @@ public class KickCommand {
@@ -202,7 +178,7 @@ index bf361ef..0e0ee9e 100644
              return count;
          }
 diff --git a/net/minecraft/server/commands/OpCommand.java b/net/minecraft/server/commands/OpCommand.java
-index 636f56b..20cbc0e 100644
+index 636f56bfc0e9075b257e2eb14e858975bdedd801..20cbc0e65fea3fc2d0033259c2f35e158ea81926 100644
 --- a/net/minecraft/server/commands/OpCommand.java
 +++ b/net/minecraft/server/commands/OpCommand.java
 @@ -39,6 +39,7 @@ public class OpCommand {
@@ -214,7 +190,7 @@ index 636f56b..20cbc0e 100644
                  list.op(player);
                  count++;
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index 2fcc8d1..1d50163 100644
+index 2fcc8d18dddff4e2bca2a7c782465f162a93e2e0..1d50163bccdd84f9beed5815704d7dabb2220469 100644
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
 @@ -230,6 +230,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
@@ -234,7 +210,7 @@ index 2fcc8d1..1d50163 100644
          com.destroystokyo.paper.Metrics.PaperMetrics.startMetrics(); // Paper - start metrics // Leaves - down
  
 diff --git a/net/minecraft/server/level/ChunkMap.java b/net/minecraft/server/level/ChunkMap.java
-index fd0b9f2..33e2f83 100644
+index fd0b9f20fbdd523d51550fd6009b5011e6e7e6e6..33e2f83079b8149352d2d7c5d29bd468ec8d5054 100644
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
 @@ -1451,6 +1451,13 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
@@ -252,7 +228,7 @@ index fd0b9f2..33e2f83 100644
              }
          }
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index a76a747..cfe6efa 100644
+index a76a7471aad650bba3c670554e0da2237501922e..cfe6efa87b51cf5d0231f1479656515808727659 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -236,6 +236,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
@@ -309,7 +285,7 @@ index a76a747..cfe6efa 100644
                  ServerLevel.this.updateSleepingPlayerList();
              }
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 3858cc2..f1fb4eb 100644
+index 3858cc2c5a6af580696525b0d4d57afbd7c31daf..f1fb4eb9a2eb2221b74b5a731aa6dad28ded1e1d 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -236,7 +236,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
@@ -352,7 +328,7 @@ index 3858cc2..f1fb4eb 100644
          org.bukkit.event.player.PlayerChangedWorldEvent changeEvent = new org.bukkit.event.player.PlayerChangedWorldEvent(this.getBukkitEntity(), oldLevel.getWorld());
          this.level().getCraftServer().getPluginManager().callEvent(changeEvent);
 diff --git a/net/minecraft/server/players/CachedUserNameToIdResolver.java b/net/minecraft/server/players/CachedUserNameToIdResolver.java
-index 7443744..2d4549b 100644
+index 7443744e3f256983e52a1cefcaf66082e4a46a7b..2d4549b6f995d985e0f2d4cd490ec61e55a0a162 100644
 --- a/net/minecraft/server/players/CachedUserNameToIdResolver.java
 +++ b/net/minecraft/server/players/CachedUserNameToIdResolver.java
 @@ -122,6 +122,12 @@ public class CachedUserNameToIdResolver implements UserNameToIdResolver {
@@ -369,7 +345,7 @@ index 7443744..2d4549b 100644
          boolean stateLocked = true; try { this.stateLock.lock(); // Paper - Fix GameProfileCache concurrency
          CachedUserNameToIdResolver.GameProfileInfo profileInfo = this.profilesByName.get(userName);
 diff --git a/net/minecraft/server/players/NameAndId.java b/net/minecraft/server/players/NameAndId.java
-index fb2c627..d8cc516 100644
+index fb2c627a74e37f1270274d93d87f1262547dfd59..d8cc51679adc7f9700e468b48cead67ed5aca5f8 100644
 --- a/net/minecraft/server/players/NameAndId.java
 +++ b/net/minecraft/server/players/NameAndId.java
 @@ -8,18 +8,22 @@ import java.util.UUID;
@@ -417,7 +393,7 @@ index fb2c627..d8cc516 100644
  
      // Paper start - utility method for common conversion back to the game profile
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 4aa6802..7c5d006 100644
+index 4aa6802c3237bfd0275934807434efad5b9551fc..7c5d00618d8f0baa4e86cb2324ac423ef4ebfd21 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -814,11 +814,16 @@ public abstract class PlayerList {
@@ -470,7 +446,7 @@ index 4aa6802..7c5d006 100644
  
      public @Nullable ServerPlayer getPlayer(final String playerName) {
 diff --git a/net/minecraft/server/waypoints/ServerWaypointManager.java b/net/minecraft/server/waypoints/ServerWaypointManager.java
-index b9748a3..654e795 100644
+index b9748a392c9f76e61a1b673085b4dd74c007c70d..654e7956e7d540842a16d797247b6aa1d5bcd280 100644
 --- a/net/minecraft/server/waypoints/ServerWaypointManager.java
 +++ b/net/minecraft/server/waypoints/ServerWaypointManager.java
 @@ -29,6 +29,11 @@ public class ServerWaypointManager implements WaypointManager<WaypointTransmitte
@@ -498,7 +474,7 @@ index b9748a3..654e795 100644
  
          if (this.locatorBarEnabled) { // Paper - optimize ServerWaypointManager with locator bar disabled
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 7584ce0..ae88e5b 100644
+index 7584ce024852eb90272affc0efb7411a66276394..ae88e5b8ff46a70cb1de6338d972059f534185db 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -1255,7 +1255,7 @@ public abstract class Entity
@@ -520,7 +496,7 @@ index 7584ce0..ae88e5b 100644
          final boolean xZero = movement.x == 0.0;
          final boolean yZero = movement.y == 0.0;
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index 0aabee3..5503827 100644
+index 0aabee33497faf8179bfa0f79a52e017ccd2eb5c..55038279a29eea747e9c2f873beb1db3348e5dba 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
 @@ -3276,7 +3276,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
@@ -566,7 +542,7 @@ index 0aabee3..5503827 100644
          if (!this.level().isClientSide()) {
              boolean wasUsingItem = this.isUsingItem();
 diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
-index 6160919..1587f16 100644
+index 61609199068ac89ee4fcb9890fa75c720b6c0408..1587f160ffecfc5667a01ed38244d55a40fc3693 100644
 --- a/net/minecraft/world/entity/player/Player.java
 +++ b/net/minecraft/world/entity/player/Player.java
 @@ -171,7 +171,7 @@ public abstract class Player extends Avatar implements ContainerUser {
@@ -601,7 +577,7 @@ index 6160919..1587f16 100644
      }
  
 diff --git a/net/minecraft/world/entity/projectile/FishingHook.java b/net/minecraft/world/entity/projectile/FishingHook.java
-index 5e97991..05039d8 100644
+index 5e979910d13fcb9d1dd456663c837b5fec979164..05039d8eeedf6e5caef730eeae577026e5fe0f03 100644
 --- a/net/minecraft/world/entity/projectile/FishingHook.java
 +++ b/net/minecraft/world/entity/projectile/FishingHook.java
 @@ -60,7 +60,7 @@ public class FishingHook extends Projectile {
@@ -614,7 +590,7 @@ index 5e97991..05039d8 100644
      public int timeUntilHooked;
      public float fishAngle;
 diff --git a/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java b/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
-index 6c9ec44..793fb95 100644
+index 6c9ec44a46b6f40a2b8b008cc50c0cafe5e909e6..793fb9530f816df25c1f46022920c6be0f48c053 100644
 --- a/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
 +++ b/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
 @@ -271,6 +271,11 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
@@ -644,7 +620,7 @@ index 6c9ec44..793fb95 100644
          return switch (this.getStatus()) {
              case IN_WATER, UNDER_WATER, UNDER_FLOWING_WATER -> SoundEvents.BOAT_PADDLE_WATER;
 diff --git a/net/minecraft/world/item/ItemStack.java b/net/minecraft/world/item/ItemStack.java
-index 284b3f1..852f104 100644
+index 284b3f1dacf975cfb263ed44478993326637f4d2..852f1048e6a2241ee7396e046443f99cac785a3f 100644
 --- a/net/minecraft/world/item/ItemStack.java
 +++ b/net/minecraft/world/item/ItemStack.java
 @@ -450,7 +450,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
@@ -678,7 +654,7 @@ index 284b3f1..852f104 100644
          return this.getItem().useOnRelease(this);
      }
 diff --git a/net/minecraft/world/level/levelgen/PhantomSpawner.java b/net/minecraft/world/level/levelgen/PhantomSpawner.java
-index 9900096..2b5057d 100644
+index 9900096652c6a3c114b31fb6813a791ba5021db4..2b5057dda50468f4a50de150991e70ddfa89fd5f 100644
 --- a/net/minecraft/world/level/levelgen/PhantomSpawner.java
 +++ b/net/minecraft/world/level/levelgen/PhantomSpawner.java
 @@ -48,6 +48,11 @@ public class PhantomSpawner implements CustomSpawner {
@@ -693,6 +669,3 @@ index 9900096..2b5057d 100644
                                          if (random.nextInt(value) >= level.paperConfig().entities.behavior.playerInsomniaStartTicks) { // Paper - Ability to control player's insomnia and phantoms
                                              BlockPos spawnPos = playerPos.above(20 + random.nextInt(15))
                                                  .east(-10 + random.nextInt(21))
--- 
-2.53.0.windows.1
-

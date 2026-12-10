@@ -3,12 +3,9 @@ From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 13:06:05 +0800
 Subject: [PATCH] Configurable MC-59471
 
----
- .../world/level/block/TripWireHookBlock.java        | 13 ++++++++++---
- 1 file changed, 10 insertions(+), 3 deletions(-)
 
 diff --git a/net/minecraft/world/level/block/TripWireHookBlock.java b/net/minecraft/world/level/block/TripWireHookBlock.java
-index b9090b8..21fb044 100644
+index b9090b80f9489431b11da29acf1f499e94c022ea..21fb04489585c278d59a01ffca21ec856d9fe468 100644
 --- a/net/minecraft/world/level/block/TripWireHookBlock.java
 +++ b/net/minecraft/world/level/block/TripWireHookBlock.java
 @@ -193,10 +193,17 @@ public class TripWireHookBlock extends Block {
@@ -32,6 +29,3 @@ index b9090b8..21fb044 100644
                      }
                  }
              }
--- 
-2.53.0.windows.1
-

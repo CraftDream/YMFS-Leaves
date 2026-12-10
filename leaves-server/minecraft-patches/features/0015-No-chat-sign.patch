@@ -3,15 +3,9 @@ From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 13:07:20 +0800
 Subject: [PATCH] No chat sign
 
----
- .../game/ServerboundChatSessionUpdatePacket.java     |  5 +++++
- .../network/protocol/status/ServerStatus.java        | 12 ++++++++++--
- net/minecraft/server/dedicated/DedicatedServer.java  |  2 +-
- net/minecraft/server/players/PlayerList.java         |  2 +-
- 4 files changed, 17 insertions(+), 4 deletions(-)
 
 diff --git a/net/minecraft/network/protocol/game/ServerboundChatSessionUpdatePacket.java b/net/minecraft/network/protocol/game/ServerboundChatSessionUpdatePacket.java
-index 0a3cffd..ce8a32a 100644
+index 0a3cffd6346b0a27078efb5083e42d1d68421342..ce8a32a970a7df574a5edc07367f512b12fda02e 100644
 --- a/net/minecraft/network/protocol/game/ServerboundChatSessionUpdatePacket.java
 +++ b/net/minecraft/network/protocol/game/ServerboundChatSessionUpdatePacket.java
 @@ -17,6 +17,11 @@ public record ServerboundChatSessionUpdatePacket(RemoteChatSession.Data chatSess
@@ -27,7 +21,7 @@ index 0a3cffd..ce8a32a 100644
      }
  }
 diff --git a/net/minecraft/network/protocol/status/ServerStatus.java b/net/minecraft/network/protocol/status/ServerStatus.java
-index 5eb7d46..abc054c 100644
+index 5eb7d46bf0d84720662125711fa7b544e9299446..abc054c249de980c6be7a058146b8e1a3c41a295 100644
 --- a/net/minecraft/network/protocol/status/ServerStatus.java
 +++ b/net/minecraft/network/protocol/status/ServerStatus.java
 @@ -19,7 +19,8 @@ public record ServerStatus(
@@ -61,7 +55,7 @@ index 5eb7d46..abc054c 100644
          private static final String PREFIX = "data:image/png;base64,";
          public static final Codec<ServerStatus.Favicon> CODEC = Codec.STRING.comapFlatMap(string -> {
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index 1d50163..ec2b06b 100644
+index 1d50163bccdd84f9beed5815704d7dabb2220469..ec2b06bfdd03f591fa8cb4361160767694b86a69 100644
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
 @@ -773,7 +773,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
@@ -74,7 +68,7 @@ index 1d50163..ec2b06b 100644
      }
  
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 7c5d006..9836532 100644
+index 7c5d00618d8f0baa4e86cb2324ac423ef4ebfd21..98365328dbf76f9aad54661835ee81e21f17d569 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -1175,7 +1175,7 @@ public abstract class PlayerList {
@@ -86,6 +80,3 @@ index 7c5d006..9836532 100644
      }
  
      // CraftBukkit start
--- 
-2.53.0.windows.1
-

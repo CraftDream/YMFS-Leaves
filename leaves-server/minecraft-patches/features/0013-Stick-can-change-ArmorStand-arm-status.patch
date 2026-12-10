@@ -3,12 +3,9 @@ From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 13:05:46 +0800
 Subject: [PATCH] Stick can change ArmorStand arm status
 
----
- net/minecraft/world/entity/decoration/ArmorStand.java | 7 +++++++
- 1 file changed, 7 insertions(+)
 
 diff --git a/net/minecraft/world/entity/decoration/ArmorStand.java b/net/minecraft/world/entity/decoration/ArmorStand.java
-index 0ffcf91..8841e0d 100644
+index 0ffcf91694269568ae5e63cbd325e622323e220e..8841e0d6e20878ec1c2a3e0605f943dded1de926 100644
 --- a/net/minecraft/world/entity/decoration/ArmorStand.java
 +++ b/net/minecraft/world/entity/decoration/ArmorStand.java
 @@ -237,6 +237,13 @@ public class ArmorStand extends LivingEntity {
@@ -25,6 +22,3 @@ index 0ffcf91..8841e0d 100644
              if (this.isDisabled(itemInHandSlot)) {
                  return InteractionResult.FAIL;
              }
--- 
-2.53.0.windows.1
-

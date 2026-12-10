@@ -3,16 +3,9 @@ From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 00:44:27 +0800
 Subject: [PATCH] Leaves Utils
 
----
- net/minecraft/world/entity/Entity.java                   | 9 +++++++++
- net/minecraft/world/level/Level.java                     | 2 +-
- net/minecraft/world/level/LevelAccessor.java             | 2 +-
- net/minecraft/world/level/block/Block.java               | 7 +++++++
- .../world/level/block/state/BlockBehaviour.java          | 2 +-
- 5 files changed, 19 insertions(+), 3 deletions(-)
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index bea975a..7584ce0 100644
+index bea975af0b8be42883bac92d0366cf93ebadc0fc..7584ce024852eb90272affc0efb7411a66276394 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -394,6 +394,8 @@ public abstract class Entity
@@ -51,7 +44,7 @@ index bea975a..7584ce0 100644
 +    // Leaves end - leaves ex data
  }
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index ab49bb8..adbf6ab 100644
+index ab49bb83b51a3ac210f4c51ec48c11036912149e..adbf6ab208f9b1a9e98033bc38e22c2d40f26771 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
 @@ -979,7 +979,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
@@ -64,7 +57,7 @@ index ab49bb8..adbf6ab 100644
      public final ChunkAccess getChunkIfLoadedImmediately(int x, int z) {
          return ((ServerLevel)this).getChunkSource().getChunkAtIfLoadedImmediately(x, z);
 diff --git a/net/minecraft/world/level/LevelAccessor.java b/net/minecraft/world/level/LevelAccessor.java
-index 0cfb4da..266c1e2 100644
+index 0cfb4da0d2cf1c107427fdc59e2fe56ff374f4ee..266c1e216cd0339d7ddd874c5821ed8bf7aee7db 100644
 --- a/net/minecraft/world/level/LevelAccessor.java
 +++ b/net/minecraft/world/level/LevelAccessor.java
 @@ -43,7 +43,7 @@ public interface LevelAccessor extends CommonLevelAccessor, ScheduledTickAccess
@@ -77,7 +70,7 @@ index 0cfb4da..266c1e2 100644
      default Difficulty getDifficulty() {
          return this.getLevelData().getDifficulty();
 diff --git a/net/minecraft/world/level/block/Block.java b/net/minecraft/world/level/block/Block.java
-index 1b89d48..35eb733 100644
+index 1b89d481168347f8edd078a8ac190b38a4390a6f..35eb733f51a133aee91ef8a2115fff7a3610741b 100644
 --- a/net/minecraft/world/level/block/Block.java
 +++ b/net/minecraft/world/level/block/Block.java
 @@ -698,6 +698,13 @@ public class Block extends BlockBehaviour implements ItemLike {
@@ -95,7 +88,7 @@ index 1b89d48..35eb733 100644
          @Override
          public boolean equals(final Object o) {
 diff --git a/net/minecraft/world/level/block/state/BlockBehaviour.java b/net/minecraft/world/level/block/state/BlockBehaviour.java
-index 44fcc91..fa5c2b2 100644
+index 44fcc919a2de54c3ceb0fd0875aadaea083fabad..fa5c2b2020d6bec3d9640534c84085d93afeb071 100644
 --- a/net/minecraft/world/level/block/state/BlockBehaviour.java
 +++ b/net/minecraft/world/level/block/state/BlockBehaviour.java
 @@ -844,7 +844,7 @@ public abstract class BlockBehaviour implements FeatureElement {
@@ -107,6 +100,3 @@ index 44fcc91..fa5c2b2 100644
          }
  
          public boolean isSolidRender() {
--- 
-2.53.0.windows.1
-

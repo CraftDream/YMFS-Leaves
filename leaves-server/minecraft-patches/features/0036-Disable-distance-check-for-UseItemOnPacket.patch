@@ -1,0 +1,19 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 13:23:30 +0800
+Subject: [PATCH] Disable distance check for UseItemOnPacket
+
+
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index afccd92db78b9b5ccfffc74e01d7a18150bba696..1c1b870f12bb3ee6bd8b4ad271ce0f6f777aaca4 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -2175,7 +2175,7 @@ public class ServerGamePacketListenerImpl
+                 if (this.player.isWithinBlockInteractionRange(pos, 1.0)) {
+                     Vec3 distance = location.subtract(Vec3.atCenterOf(pos));
+                     double limit = 1.0000001;
+-                    if (Math.abs(distance.x()) < 1.0000001 && Math.abs(distance.y()) < 1.0000001 && Math.abs(distance.z()) < 1.0000001) {
++                    if (org.leavesmc.leaves.LeavesConfig.modify.disableDistanceCheckForUseItem || Math.abs(distance.x()) < 1.0000001 && Math.abs(distance.y()) < 1.0000001 && Math.abs(distance.z()) < 1.0000001) { // Leaves - disableDistanceCheckForUseItem
+                         Direction direction = blockHit.getDirection();
+                         this.player.resetLastActionTime();
+                         int maxY = level.getMaxY();

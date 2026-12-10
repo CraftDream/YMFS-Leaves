@@ -1,0 +1,19 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:51:44 +0800
+Subject: [PATCH] RNG Fishing
+
+
+diff --git a/net/minecraft/world/entity/projectile/FishingHook.java b/net/minecraft/world/entity/projectile/FishingHook.java
+index 05039d8eeedf6e5caef730eeae577026e5fe0f03..09709a747e6827be1fab0ff6b39e6ea7813958c3 100644
+--- a/net/minecraft/world/entity/projectile/FishingHook.java
++++ b/net/minecraft/world/entity/projectile/FishingHook.java
+@@ -524,7 +524,7 @@ public class FishingHook extends Projectile {
+                     .withLuck(this.luck + owner.getLuck())
+                     .create(LootContextParamSets.FISHING);
+                 LootTable lootTable = this.level().getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING);
+-                List<ItemStack> items = lootTable.getRandomItems(params);
++                List<ItemStack> items = org.leavesmc.leaves.LeavesConfig.modify.oldMC.rngFishing ? lootTable.getRandomItems(params, this.random) : lootTable.getRandomItems(params); // Leaves - world random
+                 CriteriaTriggers.FISHING_ROD_HOOKED.trigger((ServerPlayer)owner, rod, this, items);
+ 
+                 for (ItemStack itemStack : items) {

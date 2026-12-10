@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:51:26 +0800
+Subject: [PATCH] Configurable item damage check
+
+
+diff --git a/net/minecraft/world/item/ItemStack.java b/net/minecraft/world/item/ItemStack.java
+index dd02b914187374a5e0de780101c61cae56f6f1c7..11a4dbf1f0abb2d3dc7af3ce7e669d5a1f050185 100644
+--- a/net/minecraft/world/item/ItemStack.java
++++ b/net/minecraft/world/item/ItemStack.java
+@@ -575,11 +575,11 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+     }
+ 
+     public int getDamageValue() {
+-        return Mth.clamp(this.getOrDefault(DataComponents.DAMAGE, 0), 0, this.getMaxDamage());
++        return org.leavesmc.leaves.LeavesConfig.modify.oldMC.disableItemDamageCheck ? this.getOrDefault(DataComponents.DAMAGE, 0) : Mth.clamp(this.getOrDefault(DataComponents.DAMAGE, 0), 0, this.getMaxDamage()); // Leaves - disable check
+     }
+ 
+     public void setDamageValue(final int value) {
+-        this.set(DataComponents.DAMAGE, Mth.clamp(value, 0, this.getMaxDamage()));
++        this.set(DataComponents.DAMAGE, org.leavesmc.leaves.LeavesConfig.modify.oldMC.disableItemDamageCheck ? value : Mth.clamp(value, 0, this.getMaxDamage())); // Leaves - disable check
+     }
+ 
+     public int getMaxDamage() {

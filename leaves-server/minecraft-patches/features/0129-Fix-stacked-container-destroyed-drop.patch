@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:58:42 +0800
+Subject: [PATCH] Fix stacked container destroyed drop
+
+
+diff --git a/net/minecraft/world/item/ItemUtils.java b/net/minecraft/world/item/ItemUtils.java
+index beb13c435ad1b3b23fcc0f0d9a2fd37b1d3d1581..f81f7fa549a0f5eacadd38a3ddace9e3546744b1 100644
+--- a/net/minecraft/world/item/ItemUtils.java
++++ b/net/minecraft/world/item/ItemUtils.java
+@@ -43,6 +43,17 @@ public class ItemUtils {
+     }
+ 
+     public static void onContainerDestroyed(final ItemEntity container, final Stream<ItemStack> contents) {
++        if (org.leavesmc.leaves.LeavesConfig.fix.stackedContainerDestroyedDrop) {
++            final java.util.List<ItemStack> stacks = contents.toList();
++            for (int i = 0; i < container.getItem().getCount(); i++) {
++                createDroppedItem(container, stacks.stream());
++            }
++        } else {
++            createDroppedItem(container, contents);
++        }
++    }
++
++    private static void createDroppedItem(final ItemEntity container, final Stream<ItemStack> contents) {
+         Level level = container.level();
+         if (!level.isClientSide()) {
+             // Paper start - call EntityDropItemEvent

@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:57:12 +0800
+Subject: [PATCH] Vanilla player display name
+
+
+diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
+index 859302ff8fc0438fc30d69832dc68b885259a5c6..d53e2d82e6d394023518bc5ba88470c52d0c9d39 100644
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -494,7 +494,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+         this.object = null;
+         // CraftBukkit start
+         this.displayName = this.getScoreboardName();
+-        this.adventure$displayName = net.kyori.adventure.text.Component.text(this.getScoreboardName()); // Paper
++        this.adventure$displayName = org.leavesmc.leaves.LeavesConfig.fix.vanillaDisplayName ? io.papermc.paper.adventure.PaperAdventure.asAdventure(this.getDisplayName()) : net.kyori.adventure.text.Component.text(this.getScoreboardName()); // Paper // Leaves - vanilla display name
+         this.bukkitPickUpLoot = true;
+         this.maxHealthCache = this.getMaxHealth();
+         // CraftBukkit end
+diff --git a/net/minecraft/world/scores/Scoreboard.java b/net/minecraft/world/scores/Scoreboard.java
+index ccff13ea50431fbde5b1e0238a8534fab06aa786..f0242ec3ff5a386feaeb403bb617f6e50e15b3af 100644
+--- a/net/minecraft/world/scores/Scoreboard.java
++++ b/net/minecraft/world/scores/Scoreboard.java
+@@ -276,6 +276,16 @@ public class Scoreboard {
+         }
+ 
+         this.teamsByPlayer.put(player, team);
++        // Leaves start - vanilla display name
++        if (org.leavesmc.leaves.LeavesConfig.fix.vanillaDisplayName) {
++            boolean result = team.getPlayers().add(player);
++            net.minecraft.server.level.ServerPlayer serverPlayer = net.minecraft.server.MinecraftServer.getServer().getPlayerList().getPlayerByName(player);
++            if (serverPlayer != null) {
++                serverPlayer.adventure$displayName = io.papermc.paper.adventure.PaperAdventure.asAdventure(serverPlayer.getDisplayName());
++            }
++            return result;
++        }
++        // Leaves end - vanilla display name
+         return team.getPlayers().add(player);
+     }
+ 
+@@ -296,6 +306,14 @@ public class Scoreboard {
+ 
+         this.teamsByPlayer.remove(player);
+         team.getPlayers().remove(player);
++        // Leaves start - vanilla display name
++        if (org.leavesmc.leaves.LeavesConfig.fix.vanillaDisplayName) {
++            net.minecraft.server.level.ServerPlayer serverPlayer = net.minecraft.server.MinecraftServer.getServer().getPlayerList().getPlayerByName(player);
++            if (serverPlayer != null) {
++                serverPlayer.adventure$displayName = io.papermc.paper.adventure.PaperAdventure.asAdventure(serverPlayer.getDisplayName());
++            }
++        }
++        // Leaves end - vanilla display name
+     }
+ 
+     public Collection<String> getTeamNames() {

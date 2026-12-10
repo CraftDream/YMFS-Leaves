@@ -3,12 +3,9 @@ From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 13:08:15 +0800
 Subject: [PATCH] Optimize suffocation
 
----
- net/minecraft/world/entity/LivingEntity.java | 8 +++++++-
- 1 file changed, 7 insertions(+), 1 deletion(-)
 
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index b676933..acb9dac 100644
+index b6769333331ed95ce5ee3277d487c696f5210c4f..acb9dacf6153ba751a733592d1dfb363f6891c88 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
 @@ -456,7 +456,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
@@ -33,6 +30,3 @@ index b676933..acb9dac 100644
      public boolean hurtServer(final ServerLevel level, final DamageSource source, float damage) {
          if (this.isInvulnerableTo(level, source)) {
              return false;
--- 
-2.53.0.windows.1
-

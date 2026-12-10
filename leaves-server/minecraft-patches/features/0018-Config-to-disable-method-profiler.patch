@@ -3,13 +3,9 @@ From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 13:08:40 +0800
 Subject: [PATCH] Config to disable method profiler
 
----
- net/minecraft/server/MinecraftServer.java  | 2 +-
- net/minecraft/util/profiling/Profiler.java | 1 +
- 2 files changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index dae4b39..480042f 100644
+index dae4b39b73f2bd31230730c9f3dabb99ab0b65ec..480042f62fd8f442ef7b6dfe6f90cc59b7e02d42 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
 @@ -1333,7 +1333,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
@@ -22,7 +18,7 @@ index dae4b39..480042f 100644
                      ProfilerFiller profiler = Profiler.get();
                      profiler.push("nextTickWait");
 diff --git a/net/minecraft/util/profiling/Profiler.java b/net/minecraft/util/profiling/Profiler.java
-index ae5974d..3eaf86b 100644
+index ae5974d304abd7d240453f0376c5fd79359a9585..3eaf86b0fb208f50f6cd19264493827dd35256f7 100644
 --- a/net/minecraft/util/profiling/Profiler.java
 +++ b/net/minecraft/util/profiling/Profiler.java
 @@ -49,6 +49,7 @@ public final class Profiler {
@@ -33,6 +29,3 @@ index ae5974d..3eaf86b 100644
          return ACTIVE_COUNT.get() == 0 ? getDefaultFiller() : Objects.requireNonNullElseGet(ACTIVE.get(), Profiler::getDefaultFiller);
      }
  
--- 
-2.53.0.windows.1
-

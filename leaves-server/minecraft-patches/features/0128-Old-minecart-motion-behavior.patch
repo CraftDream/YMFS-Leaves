@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:58:23 +0800
+Subject: [PATCH] Old minecart motion behavior
+
+
+diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
+index 61c1083742cf09d183f7925ec9185a83cc448f2e..66bd4cb4bd6cbf3ac31629f7a6fecaeb145f11c8 100644
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -4427,7 +4427,7 @@ public abstract class Entity
+                 transition.relatives().contains(Relative.Y) ? 0.0 : passengerOffset.y(),
+                 transition.relatives().contains(Relative.Z) ? 0.0 : passengerOffset.z()
+             );
+-        return transition.withPosition(passengerPos).withRotation(passengerYRot, passengerXRot).transitionAsPassenger();
++        return org.leavesmc.leaves.LeavesConfig.modify.oldMC.oldMinecartMotionBehavior ? new TeleportTransition(transition.newLevel(), transition.position(), transition.deltaMovement(), 0, 0, transition.postTeleportTransition()) : transition.withPosition(passengerPos).withRotation(passengerYRot, passengerXRot).transitionAsPassenger(); // Leaves - old minecart motion behavior
+     }
+ 
+     private void sendTeleportTransitionToPlayers(final ServerLevel serverLevel, final TeleportTransition transition) {
+diff --git a/net/minecraft/world/level/block/NetherPortalBlock.java b/net/minecraft/world/level/block/NetherPortalBlock.java
+index 67a069bfdbe6edfec6c6913469b62a130d74a052..a7deb68572b9344dcc32e1ec8e6e192904467a4b 100644
+--- a/net/minecraft/world/level/block/NetherPortalBlock.java
++++ b/net/minecraft/world/level/block/NetherPortalBlock.java
+@@ -270,7 +270,16 @@ public class NetherPortalBlock extends Block implements Portal {
+         double width = foundRectangle.axis1Size;
+         double height = foundRectangle.axis2Size;
+         EntityDimensions dimensions = entity.getDimensions(entity.getPose());
+-        int outputRotation = portalAxis == axis ? 0 : 90;
++        // Leaves start - old minecart motion behavior
++        int outputRotation;
++        Vec3 vec3d3;
++        if (org.leavesmc.leaves.LeavesConfig.modify.oldMC.oldMinecartMotionBehavior) {
++            vec3d3 = portalAxis == axis ? entity.getDeltaMovement() : new Vec3(entity.getDeltaMovement().z, entity.getDeltaMovement().y, -entity.getDeltaMovement().x);
++            outputRotation = 0;
++        } else {
++            vec3d3 = Vec3.ZERO;
++            outputRotation = portalAxis == axis ? 0 : 90;
++        }
+         double offsetRight = dimensions.width() / 2.0 + (width - dimensions.width()) * offset.x();
+         double offsetUp = (height - dimensions.height()) * offset.y();
+         double offsetForward = 0.5 + offset.z();
+@@ -282,8 +291,9 @@ public class NetherPortalBlock extends Block implements Portal {
+         );
+         Vec3 collisionFreePos = PortalShape.findCollisionFreePosition(targetPos, newLevel, entity, dimensions);
+         return new TeleportTransition(
+-            newLevel, collisionFreePos, Vec3.ZERO, outputRotation, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), postTeleportTransition
++            newLevel, collisionFreePos, vec3d3, outputRotation, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), postTeleportTransition
+         ).withCause(org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.NETHER_PORTAL); // CraftBukkit
++        // Leaves end - old minecart motion behavior
+     }
+ 
+     @Override

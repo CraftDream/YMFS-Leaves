@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:53:24 +0800
+Subject: [PATCH] Prevent loss of item drops due to update suppression when
+ breaking blocks
+
+
+diff --git a/net/minecraft/server/level/ServerPlayerGameMode.java b/net/minecraft/server/level/ServerPlayerGameMode.java
+index bf97d885b9c901a77318d35dd2215a147966e433..3447e7810cabc5d07eb250e4f149659d7e3c0efa 100644
+--- a/net/minecraft/server/level/ServerPlayerGameMode.java
++++ b/net/minecraft/server/level/ServerPlayerGameMode.java
+@@ -438,11 +438,21 @@ public class ServerPlayerGameMode {
+         this.level.captureDrops = new java.util.ArrayList<>();
+         // CraftBukkit end
+         BlockState adjustedState = org.leavesmc.leaves.command.leaves.subcommands.BlockUpdateCommand.isNoBlockUpdate() ? state : block.playerWillDestroy(this.level, pos, state, this.player); // Leaves - no block update
+-        boolean changed = this.level.removeBlock(pos, false);
++        // Leaves start - Prevent loss of item drops due to update suppression when breaking blocks
++        boolean changed;
+         if (SharedConstants.DEBUG_BLOCK_BREAK) {
+             LOGGER.info("server broke {} {} -> {}", pos, adjustedState, this.level.getBlockState(pos));
+         }
+-
++        org.leavesmc.leaves.util.UpdateSuppressionException ex = null;
++        try {
++            changed = this.level.removeBlock(pos, false);
++        } catch (org.leavesmc.leaves.util.UpdateSuppressionException e) {
++            ex = e;
++            ex.provideBlock(this.level, pos, block);
++            ex.providePlayer(this.player);
++            changed = false;
++        }
++        // Leaves end - Prevent loss of item drops due to update suppression when breaking blocks
+         if (changed) {
+             block.destroy(this.level, pos, adjustedState);
+         }
+@@ -466,6 +476,7 @@ public class ServerPlayerGameMode {
+         if (event.isDropItems()) {
+             org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDropItemEvent(bblock, bState, this.player, itemsToDrop); // Paper - capture all item additions to the world
+         }
++        if (ex != null) throw ex; // Leaves - Prevent loss of item drops due to update suppression when breaking blocks
+ 
+         // Drop event experience
+         if (changed) {

@@ -3,12 +3,9 @@ From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 13:03:50 +0800
 Subject: [PATCH] Redstone Shears Wrench
 
----
- net/minecraft/world/item/ShearsItem.java | 5 ++++-
- 1 file changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/net/minecraft/world/item/ShearsItem.java b/net/minecraft/world/item/ShearsItem.java
-index 9750a2a..2b4ab30 100644
+index 9750a2a7f6d13f93119d0c6fba0bf11064d46e55..2b4ab3039ac59dbd89f894e13c12ca3a4ca37314 100644
 --- a/net/minecraft/world/item/ShearsItem.java
 +++ b/net/minecraft/world/item/ShearsItem.java
 @@ -80,7 +80,10 @@ public class ShearsItem extends Item {
@@ -23,6 +20,3 @@ index 9750a2a..2b4ab30 100644
          }
      }
  }
--- 
-2.53.0.windows.1
-

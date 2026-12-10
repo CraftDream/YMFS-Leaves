@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:51:19 +0800
+Subject: [PATCH] Bytebuf API
+
+
+diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
+index a1df78dc5f900a86ac008bcf5bf0d0ffc4567974..a0b78d76ab6f0f93ac9fcfc728edbf3c43bc1a68 100644
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -296,6 +296,13 @@ public abstract class PlayerList {
+             GameProtocols.SERVERBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(this.server.registryAccess()), playerConnection), playerConnection
+         );
+         playerConnection.suspendFlushing();
++
++        // Leaves start - Bytebuf API
++        if (!(player instanceof org.leavesmc.leaves.bot.ServerBot) && !(player instanceof org.leavesmc.leaves.replay.ServerPhotographer)) {
++            org.leavesmc.leaves.bytebuf.internal.InternalBytebufHandler.updatePlayer(player);
++        }
++        // Leaves end - Bytebuf API
++
+         GameRules gameRules = level.getGameRules();
+         boolean immediateRespawn = gameRules.get(GameRules.IMMEDIATE_RESPAWN);
+         boolean reducedDebugInfo = gameRules.get(GameRules.REDUCED_DEBUG_INFO);

@@ -3,14 +3,9 @@ From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 00:47:38 +0800
 Subject: [PATCH] Configurable void trade
 
----
- net/minecraft/server/level/ServerLevel.java     | 2 +-
- net/minecraft/server/players/PlayerList.java    | 2 +-
- net/minecraft/world/inventory/MerchantMenu.java | 1 +
- 3 files changed, 3 insertions(+), 2 deletions(-)
 
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 032af70..a76a747 100644
+index 032af705f18c72daa94d6b9afd6bce991d0aa090..a76a7471aad650bba3c670554e0da2237501922e 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -3147,7 +3147,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
@@ -23,7 +18,7 @@ index 032af70..a76a747 100644
                  }
                  // Paper end - Fix merchant inventory not closing on entity removal
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 7c21b73..4aa6802 100644
+index 7c21b7390ad471c21865fea380710bfcc386ddb7..4aa6802c3237bfd0275934807434efad5b9551fc 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -476,7 +476,7 @@ public abstract class PlayerList {
@@ -36,7 +31,7 @@ index 7c21b73..4aa6802 100644
                          if (human != null) {
                              villager.setTradingPlayer(null);
 diff --git a/net/minecraft/world/inventory/MerchantMenu.java b/net/minecraft/world/inventory/MerchantMenu.java
-index 200f7b4..a00a12d 100644
+index 200f7b44a0677b2df08c0fafc8c15797101614b4..a00a12d5069ba60007db5876519ae071d1f86400 100644
 --- a/net/minecraft/world/inventory/MerchantMenu.java
 +++ b/net/minecraft/world/inventory/MerchantMenu.java
 @@ -79,6 +79,7 @@ public class MerchantMenu extends AbstractContainerMenu {
@@ -47,6 +42,3 @@ index 200f7b4..a00a12d 100644
          if (!checkReachable) return true; // Paper - checkReachable
          return this.trader.stillValid(player);
      }
--- 
-2.53.0.windows.1
-

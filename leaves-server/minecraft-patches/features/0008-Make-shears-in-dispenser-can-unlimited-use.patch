@@ -3,12 +3,9 @@ From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 13:03:32 +0800
 Subject: [PATCH] Make shears in dispenser can unlimited use
 
----
- net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java b/net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
-index 90fe66a..30a86ef 100644
+index 90fe66a19a56e7eb4c44a0f74af618f70876a389..30a86efcbd15d45e9a2d4da6a1d47f92e8584772 100644
 --- a/net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
 +++ b/net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
 @@ -45,7 +45,7 @@ public class ShearsDispenseItemBehavior extends OptionalDispenseItemBehavior {
@@ -20,6 +17,3 @@ index 90fe66a..30a86ef 100644
              }
          }
  
--- 
-2.53.0.windows.1
-

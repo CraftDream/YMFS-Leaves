@@ -3,12 +3,9 @@ From: CraftDream <47418954+CraftDream@users.noreply.github.com>
 Date: Thu, 10 Dec 2026 14:09:09 +0800
 Subject: [PATCH] Dont send useless entity packets
 
----
- net/minecraft/server/level/ServerEntity.java | 40 +++++++++++++++++++-
- 1 file changed, 39 insertions(+), 1 deletion(-)
 
 diff --git a/net/minecraft/server/level/ServerEntity.java b/net/minecraft/server/level/ServerEntity.java
-index 48eaad3..758624f 100644
+index 48eaad3bf8093d921812a126a9414b23d1fd5bf8..758624ff19f42ff5263e684b77c1b66903b398bb 100644
 --- a/net/minecraft/server/level/ServerEntity.java
 +++ b/net/minecraft/server/level/ServerEntity.java
 @@ -287,7 +287,16 @@ public class ServerEntity {
@@ -65,6 +62,3 @@ index 48eaad3..758624f 100644
      public void removePairing(final ServerPlayer player) {
          // Paper start - Rework map holder tracking
          if (this.mapFrameViewers.remove(player)) {
--- 
-2.53.0.windows.1
-

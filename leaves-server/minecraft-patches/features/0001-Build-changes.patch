@@ -1,17 +1,11 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 00:41:33 +0800
-Subject: [PATCH 1/2] Build changes
+Subject: [PATCH] Build changes
 
----
- ca/spottedleaf/moonrise/paper/PaperHooks.java       | 2 +-
- net/minecraft/server/MinecraftServer.java           | 4 ++--
- net/minecraft/server/dedicated/DedicatedServer.java | 3 ++-
- net/minecraft/server/gui/MinecraftServerGui.java    | 2 +-
- 4 files changed, 6 insertions(+), 5 deletions(-)
 
 diff --git a/ca/spottedleaf/moonrise/paper/PaperHooks.java b/ca/spottedleaf/moonrise/paper/PaperHooks.java
-index 26e252d..7009a8f 100644
+index 26e252d229dd1a63afa70b41299bc92fc367afdf..7009a8f651d79d94b6108dab2127afc064751370 100644
 --- a/ca/spottedleaf/moonrise/paper/PaperHooks.java
 +++ b/ca/spottedleaf/moonrise/paper/PaperHooks.java
 @@ -30,7 +30,7 @@ import net.minecraft.world.phys.AABB;
@@ -24,7 +18,7 @@ index 26e252d..7009a8f 100644
      private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
  
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index f313fcd..29d137a 100644
+index f313fcd002b6cc47a2397bf65a8ce1dfee2c41ec..29d137a7f537d8714f1c378c6b2885a48d47edb3 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
 @@ -1278,7 +1278,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
@@ -46,7 +40,7 @@ index f313fcd..29d137a 100644
  
      public ServerClockManager clockManager() {
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index 6867592..d7317d2 100644
+index 68675926ee85f738b3693a76fc29b80b80c717ed..d7317d209ed5c150f732878bd1abc703e03b9379 100644
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
 @@ -249,9 +249,10 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
@@ -62,7 +56,7 @@ index 6867592..d7317d2 100644
          LOGGER.info("Default game type: {}", properties.gameMode.get());
          // Paper start - Unix domain socket support
 diff --git a/net/minecraft/server/gui/MinecraftServerGui.java b/net/minecraft/server/gui/MinecraftServerGui.java
-index 023cca4..57b74c6 100644
+index 023cca49c6dd0f2961cf30f02c7cd74601f73f8b..57b74c6864d32de0348ef143901c4c92d3fbcfb0 100644
 --- a/net/minecraft/server/gui/MinecraftServerGui.java
 +++ b/net/minecraft/server/gui/MinecraftServerGui.java
 @@ -185,7 +185,7 @@ public class MinecraftServerGui extends JComponent {
@@ -74,6 +68,3 @@ index 023cca4..57b74c6 100644
          JPanel jPanel = new JPanel();
  
          javax.swing.JLabel jLabel = new javax.swing.JLabel("If you need help setting up your server you can visit:");
--- 
-2.53.0.windows.1
-
