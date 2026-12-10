@@ -26,7 +26,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.leavesmc.leaves.lithium.api.inventory.LithiumDefaultedList;
 import org.leavesmc.leaves.lithium.common.block.entity.inventory_change_tracking.InventoryChangeTracker;
-import org.leavesmc.leaves.lithium.common.util.change_tracking.ChangePublisher;
 import org.leavesmc.leaves.lithium.common.util.change_tracking.ChangeSubscriber;
 
 import java.util.List;
@@ -47,10 +46,6 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
 
     InventoryChangeTracker inventoryModificationCallback;
 
-    @SuppressWarnings("unchecked")
-    private static ChangePublisher<ItemStack> publisher(ItemStack stack) {
-        return (ChangePublisher<ItemStack>) (Object) stack;
-    }
 
     public LithiumStackList(NonNullList<ItemStack> original, int maxCountPerStack) {
         super(original.list, ItemStack.EMPTY);
@@ -71,7 +66,7 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
                 if (stack.getMaxStackSize() <= stack.getCount()) {
                     this.fullSlots++;
                 }
-                publisher(stack).lithium$subscribe(this, i);
+                stack.lithium$subscribe(this, i);
             }
         }
 
@@ -105,13 +100,13 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
                 if (stack.getMaxStackSize() <= stack.getCount()) {
                     this.fullSlots++;
                 }
-                publisher(stack).lithium$unsubscribe(this);
+                stack.lithium$unsubscribe(this);
             }
         }
         for (int i = 0; i < size; i++) {
             ItemStack stack = this.get(i);
             if (!stack.isEmpty()) {
-                publisher(stack).lithium$subscribe(this, i);
+                stack.lithium$subscribe(this, i);
             }
         }
 
@@ -142,7 +137,7 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
         // At this point, the LithiumStackList unsubscribed from the stack when it reached 0.
         // Handle: If the previous == element, and the stack is not subscribed, we handle it as if an empty stack was replaced.
         if (previous == element && !element.isEmpty()) {
-            boolean notSubscribed = publisher(previous).lithium$isSubscribedWithData(this, index);
+            boolean notSubscribed = previous.lithium$isSubscribedWithData(this, index);
             if (!notSubscribed) {
                 previous = ItemStack.EMPTY;
             }
@@ -150,10 +145,10 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
 
         if (previous != element) {
             if (!previous.isEmpty()) {
-                publisher(previous).lithium$unsubscribeWithData(this, index);
+                previous.lithium$unsubscribeWithData(this, index);
             }
             if (!element.isEmpty()) {
-                publisher(element).lithium$subscribe(this, index);
+                element.lithium$subscribe(this, index);
             }
 
             this.occupiedSlots += (previous.isEmpty() ? 1 : 0) - (element.isEmpty() ? 1 : 0);
@@ -168,7 +163,7 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
     public void add(int slot, ItemStack element) {
         super.add(slot, element);
         if (!element.isEmpty()) {
-            publisher(element).lithium$subscribe(this, this.indexOf(element));
+            element.lithium$subscribe(this, this.indexOf(element));
         }
         this.changedALot();
     }
@@ -177,7 +172,7 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
     public ItemStack remove(int index) {
         ItemStack previous = super.remove(index);
         if (!previous.isEmpty()) {
-            publisher(previous).lithium$unsubscribeWithData(this, index);
+            previous.lithium$unsubscribeWithData(this, index);
         }
         this.changedALot();
         return previous;
@@ -189,7 +184,7 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
         for (int i = 0; i < size; i++) {
             ItemStack stack = this.get(i);
             if (!stack.isEmpty()) {
-                publisher(stack).lithium$unsubscribeWithData(this, i);
+                stack.lithium$unsubscribeWithData(this, i);
             }
         }
         super.clear();
@@ -301,7 +296,7 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
         assert stack == this.get(index);
         int count = stack.getCount();
         if (newCount <= 0) {
-            publisher(stack).lithium$unsubscribeWithData(this, index);
+            stack.lithium$unsubscribeWithData(this, index);
         }
         int maxCount = stack.getMaxStackSize();
         this.occupiedSlots -= newCount <= 0 ? 1 : 0;
