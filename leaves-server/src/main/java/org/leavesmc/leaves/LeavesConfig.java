@@ -833,14 +833,8 @@ public final class LeavesConfig {
         @GlobalConfig("enable-suffocation-optimization")
         public boolean enableSuffocationOptimization = true;
 
-        @GlobalConfig("inactive-goal-selector-disable")
-        public boolean throttleInactiveGoalSelectorTick = false;
-
         @GlobalConfig("reduce-entity-allocations")
         public boolean reduceEntityAllocations = true;
-
-        @GlobalConfig("cache-climb-check")
-        public boolean cacheClimbCheck = true;
 
         @GlobalConfig("reduce-chuck-load-and-lookup")
         public boolean reduceChuckLoadAndLookup = true;
@@ -856,9 +850,6 @@ public final class LeavesConfig {
 
         @GlobalConfig("store-mob-counts-in-array")
         public boolean storeMobCountsInArray = true;
-
-        @GlobalConfig("optimize-noise-generation")
-        public boolean optimizeNoiseGeneration = false;
 
         @GlobalConfig("optimize-sun-burn-tick")
         public boolean optimizeSunBurnTick = true;

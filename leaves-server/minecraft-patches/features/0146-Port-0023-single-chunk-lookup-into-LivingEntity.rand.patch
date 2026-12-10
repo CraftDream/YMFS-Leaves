@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Fri, 11 Dec 2026 00:46:41 +0800
+Subject: [PATCH] Port 0023 single-chunk lookup into
+ LivingEntity.randomTeleport; fix reloadAdvancementData realPlayers; drop
+ stale comment
+
+
+diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
+index 15e8598d87c4cb5dbd3b838ec9a1cf579882a87e..b31c92e71c533644c06d4f37c9dcead554a622e3 100644
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -215,8 +215,6 @@ public abstract class PlayerList {
+             return;
+         }
+ 
+-        // org.leavesmc.leaves.protocol.core.LeavesProtocolManager.handlePlayerJoin(player); // Leaves - protocol
+-
+         // Leaves start - bot support
+         if (org.leavesmc.leaves.LeavesConfig.modify.fakeplayer.enable) {
+             org.leavesmc.leaves.bot.ServerBot bot = this.server.getBotList().getBotByName(player.getScoreboardName());
+@@ -1484,7 +1482,7 @@ public abstract class PlayerList {
+         // for (PlayerAdvancements playerAdvancements : this.advancements.values()) {
+         //     playerAdvancements.reload(this.server.getAdvancements());
+         // }
+-        for (ServerPlayer player : this.players) {
++        for (ServerPlayer player : this.realPlayers) { // Leaves - only real players
+             player.getAdvancements().reload(this.server.getAdvancements());
+             player.getAdvancements().flushDirty(player, false); // CraftBukkit - trigger immediate flush of advancements
+         }
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index 37a00e6f6f1596017a5039102e3239ca36728f59..502ae44d3fa27ca659e30610d9cc84742190ac9b 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -4589,15 +4589,22 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+         Vec3 clamped = worldBorder.clampVec3ToBound(xx, y, zz);
+         BlockPos.MutableBlockPos pos = BlockPos.containing(clamped).mutable();
+         if (level.hasChunkAt(pos)) {
++            // Leaves start - single chunk lookup (reduceChuckLoadAndLookup, from Pufferfish)
++            boolean reduceChunkLookup = org.leavesmc.leaves.LeavesConfig.performance.reduceChuckLoadAndLookup;
++            net.minecraft.world.level.chunk.LevelChunk cachedChunk = reduceChunkLookup ? level.getChunkIfLoaded(pos) : null;
++            if (reduceChunkLookup && cachedChunk == null) {
++                return RandomTeleportResult.FAILURE;
++            }
+             while (pos.getY() > level.getMinY()) {
+                 pos.move(Direction.DOWN);
+-                BlockState state = level.getBlockState(pos);
++                BlockState state = cachedChunk != null ? cachedChunk.getBlockState(pos) : level.getBlockState(pos);
+                 if (state.is(BlockTags.ENTITIES_CAN_TELEPORT_TO)) {
+                     return this.checkPositionAndTeleport(clamped.x, y, clamped.z, showParticles, isInvalidPosition, state, level, cause); // Paper - teleport cause API
+                 }
+ 
+                 y--;
+             }
++            // Leaves end - single chunk lookup
+         }
+ 
+         return RandomTeleportResult.FAILURE; // Paper - teleport event
