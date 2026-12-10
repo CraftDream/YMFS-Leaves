@@ -36,7 +36,7 @@ public class EntryIngredient {
                     buffer.writeVarInt(0);
                 } else {
                     buffer.writeVarInt(itemStack.getCount());
-                    ITEM_STREAM_CODEC.encode(buffer, itemStack.getItemHolder());
+                    ITEM_STREAM_CODEC.encode(buffer, itemStack.getItem().builtInRegistryHolder());
                     DataComponentPatch.STREAM_CODEC.encode(buffer, itemStack.components.asPatch());
                 }
             });

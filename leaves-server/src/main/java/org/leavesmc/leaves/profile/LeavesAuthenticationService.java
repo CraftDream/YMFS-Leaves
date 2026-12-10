@@ -1,18 +1,20 @@
 package org.leavesmc.leaves.profile;
 
-import com.destroystokyo.paper.profile.PaperAuthenticationService;
-import com.mojang.authlib.minecraft.MinecraftSessionService;
+import com.destroystokyo.paper.profile.PaperServicesDiscoveryService;
+import com.mojang.authlib.minecraft.SessionService;
+import com.mojang.authlib.services.response.discovery.DiscoveryResponse;
 
 import java.net.Proxy;
+import java.util.function.Supplier;
 
-public class LeavesAuthenticationService extends PaperAuthenticationService {
+public class LeavesAuthenticationService extends PaperServicesDiscoveryService {
 
-    public LeavesAuthenticationService(Proxy proxy) {
-        super(proxy);
+    public LeavesAuthenticationService(Proxy proxy, boolean servicesKeySetEnabled, Supplier<DiscoveryResponse> discoverySupplier) {
+        super(proxy, servicesKeySetEnabled, discoverySupplier);
     }
 
     @Override
-    public MinecraftSessionService createMinecraftSessionService() {
-        return new LeavesMinecraftSessionService(this.getServicesKeySet(), this.getProxy(), this.environment);
+    public SessionService createMinecraftSessionService() {
+        return new LeavesMinecraftSessionService(this.getServicesKeySet(), this.getProxy(), this);
     }
 }

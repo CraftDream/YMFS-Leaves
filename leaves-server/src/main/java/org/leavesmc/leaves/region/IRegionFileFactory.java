@@ -13,9 +13,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-import static net.minecraft.world.level.chunk.storage.RegionFileStorage.REGION_SHIFT;
-
 public class IRegionFileFactory {
+
+    // 26.3: RegionFileStorage.REGION_SHIFT is private (was made public only by the disabled 0084 patch).
+    // Region files are 32x32 chunks, so the shift is the vanilla constant 5.
+    private static final int REGION_SHIFT = 5;
 
     private static final List<String> regionArguments;
 
@@ -73,7 +75,10 @@ public class IRegionFileFactory {
 
         switch (extension) {
             case "mca" -> {
-                return new RegionFile(info, filePath, folder, sync);
+                // 26.3: vanilla RegionFile no longer implements IRegionFile unless the disabled 0084
+                // patch is applied. RegionFile is non-final, so this narrowing cast compiles; the
+                // factory is only reachable from 0084 code paths (otherwise dead code).
+                return (IRegionFile) new RegionFile(info, filePath, folder, sync);
             }
             case "linear" -> {
                 return new LinearRegionFile(filePath, LeavesConfig.region.linear.version, LeavesConfig.region.linear.compressionLevel);

@@ -37,9 +37,9 @@ public class ComparatorTracking {
                 searchPos.move(searchDirection, searchOffset);
                 BlockState blockState = world.getBlockState(searchPos);
                 if (blockState.getBlock() instanceof EntityBlock) {
-                    BlockEntity blockEntity = world.lithium$getLoadedExistingBlockEntity(searchPos);
+                    BlockEntity blockEntity = world.getBlockEntity(searchPos);
                     if (blockEntity instanceof Container) {
-                        blockEntity.lithium$onComparatorAdded(searchDirection, searchOffset);
+                        ((ComparatorTracker) blockEntity).lithium$onComparatorAdded(searchDirection, searchOffset);
                     }
                 }
             }

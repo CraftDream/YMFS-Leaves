@@ -24,6 +24,7 @@ import net.minecraft.server.network.ServerPlayerConnection;
 import net.minecraft.stats.ServerStatsCounter;
 import net.minecraft.stats.Stat;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
@@ -31,6 +32,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.MoveSimulationType;
 import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Input;
@@ -39,6 +41,7 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -72,6 +75,7 @@ import org.leavesmc.leaves.event.bot.BotRemoveEvent;
 import org.leavesmc.leaves.plugin.MinecraftInternalPlugin;
 import org.leavesmc.leaves.util.MathUtils;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -142,8 +146,8 @@ public class ServerBot extends ServerPlayer {
 
         this.resetOperationCountPerTick(); // Leaves - player operation limiter
         this.wardenSpawnTracker.tick();
-        if (this.invulnerableTime > 0) {
-            this.invulnerableTime--;
+        if (this.damageCooldownTime > 0) {
+            this.damageCooldownTime--;
         }
         if (this.spawnInvulnerableTime > 0) {
             --this.spawnInvulnerableTime; // Leaves - spawn invulnerable time
@@ -195,19 +199,19 @@ public class ServerBot extends ServerPlayer {
         }
 
         if (this.isSleeping()) {
-            ++this.sleepCounter;
-            if (this.sleepCounter > 100) {
-                this.sleepCounter = 100;
+            this.setSleepCounter(this.getSleepTimer() + 1);
+            if (this.getSleepTimer() > 100) {
+                this.setSleepCounter(100);
                 this.notSleepTicks = 0;
             }
 
             if (!this.level().isClientSide() && this.level().isBrightOutside()) {
                 this.stopSleepInBed(false, true);
             }
-        } else if (this.sleepCounter > 0) {
-            ++this.sleepCounter;
-            if (this.sleepCounter >= 110) {
-                this.sleepCounter = 0;
+        } else if (this.getSleepTimer() > 0) {
+            this.setSleepCounter(this.getSleepTimer() + 1);
+            if (this.getSleepTimer() >= 110) {
+                this.setSleepCounter(0);
             }
         }
 
@@ -248,8 +252,8 @@ public class ServerBot extends ServerPlayer {
     }
 
     @Override
-    public boolean canSimulateMovement() {
-        return true;
+    public MoveSimulationType getMoveSimulationType() {
+        return MoveSimulationType.SERVER_AND_CLIENT;
     }
 
     @Override
@@ -286,7 +290,7 @@ public class ServerBot extends ServerPlayer {
             teleportTransition.postTeleportTransition().onTransition(this);
             return this;
         } else {
-            this.isChangingDimension = true;
+            this.setChangingDimension(true);
             fromLevel.removePlayerImmediately(this, Entity.RemovalReason.CHANGED_DIMENSION);
             this.unsetRemoved();
             this.setServerLevel(toLevel);
@@ -294,7 +298,7 @@ public class ServerBot extends ServerPlayer {
             toLevel.addDuringTeleport(this);
             this.stopUsingItem();
             teleportTransition.postTeleportTransition().onTransition(this);
-            this.isChangingDimension = false;
+            this.hasChangedDimension();
             if (this.isBlocking()) {
                 this.stopUsingItem();
             }
@@ -310,11 +314,11 @@ public class ServerBot extends ServerPlayer {
     }
 
     @Override
-    public void knockback(double strength, double x, double z, @Nullable Entity attacker, EntityKnockbackEvent.@NotNull Cause eventCause) {
-        if (!this.hurtMarked) {
+    public void knockback(double strength, double x, double z, @NotNull DamageSource source, float damage, boolean comesFromEffect, @Nullable Entity attacker, EntityKnockbackEvent.@NotNull Cause eventCause) {
+        if (!this.syncVelocity) {
             return;
         }
-        super.knockback(strength, x, z, attacker, eventCause);
+        super.knockback(strength, x, z, source, damage, comesFromEffect, attacker, eventCause);
     }
 
     @Override
@@ -336,7 +340,7 @@ public class ServerBot extends ServerPlayer {
     }
 
     @Override
-    public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
+    public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand, @NotNull Vec3 location) {
         if (LeavesConfig.modify.fakeplayer.canOpenInventory) {
             if (player instanceof ServerPlayer player1 && player.getMainHandItem().isEmpty()) {
                 BotInventoryOpenEvent event = new BotInventoryOpenEvent(this.getBukkitEntity(), player1.getBukkitEntity());
@@ -347,13 +351,13 @@ public class ServerBot extends ServerPlayer {
                 }
             }
         }
-        return super.interact(player, hand);
+        return super.interact(player, hand, location);
     }
 
     @Override
     public void attack(@NotNull Entity target) {
         super.attack(target);
-        this.swing(InteractionHand.MAIN_HAND);
+        this.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
     }
 
     @Override
@@ -530,7 +534,6 @@ public class ServerBot extends ServerPlayer {
 
         final int exp = this.getExpReward(serverLevel, killer);
         this.expToDrop = exp;
-        this.expToReward = exp;
 
         if (exp > 0) {
             super.dropExperience(serverLevel, killer);
@@ -643,14 +646,14 @@ public class ServerBot extends ServerPlayer {
         for (int i = 0; i < items.size(); i++) {
             ItemStack itemStack = items.get(i);
             if (!itemStack.isEmpty()) {
-                this.drop(itemStack, death, false);
+                this.drop(itemStack, death, Prediction.PREDICTED);
                 items.set(i, ItemStack.EMPTY);
             }
         }
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack itemStack;
             if (!(itemStack = this.equipment.get(slot)).isEmpty()) {
-                this.drop(itemStack, death, false);
+                this.drop(itemStack, death, Prediction.PREDICTED);
                 this.equipment.set(slot, ItemStack.EMPTY);
             }
         }
@@ -705,6 +708,35 @@ public class ServerBot extends ServerPlayer {
     @NotNull
     public CraftBot getBukkitEntity() {
         return (CraftBot) super.getBukkitEntity();
+    }
+
+    private static final Field SLEEP_COUNTER_FIELD = findField(Player.class, "sleepCounter");
+    private static final Field CHANGING_DIMENSION_FIELD = findField(ServerPlayer.class, "isChangingDimension");
+
+    private static Field findField(Class<?> owner, String name) {
+        try {
+            Field field = owner.getDeclaredField(name);
+            field.setAccessible(true);
+            return field;
+        } catch (NoSuchFieldException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    private void setSleepCounter(int value) {
+        try {
+            SLEEP_COUNTER_FIELD.setInt(this, value);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Failed to set Player.sleepCounter", e);
+        }
+    }
+
+    private void setChangingDimension(boolean value) {
+        try {
+            CHANGING_DIMENSION_FIELD.setBoolean(this, value);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Failed to set ServerPlayer.isChangingDimension", e);
+        }
     }
 
     public enum TickType {
