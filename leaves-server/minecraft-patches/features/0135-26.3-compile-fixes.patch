@@ -1,0 +1,384 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 16:06:44 +0800
+Subject: [PATCH] 26.3 compile fixes
+
+
+diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+index 6211542382ff925667a235d66266a1cc255c8fb8..a9cbe449c74273146ceb0e84557e8c575bfbf481 100644
+--- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+@@ -63,6 +63,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+     public ServerCommonPacketListenerImpl(final MinecraftServer server, final Connection connection, final CommonListenerCookie cookie) {
+         this.server = server;
+         this.connection = connection;
++        this.profile = cookie.gameProfile(); // Leaves - protocol core
+         //this.keepAliveTime = Util.getMillis(); // Paper - improve keepalives
+         this.latency = cookie.latency();
+         this.transferred = cookie.transferred();
+diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
+index 981057eaae611627c4c8792de979f949126ce6d7..5d99cef84e07344d755153a55959652154c50839 100644
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -990,7 +990,7 @@ public abstract class PlayerList {
+         }
+         // Leaves start - fakeplayer support
+         for (int i = this.realPlayers.size(); i < names.length; ++i) { // Leaves - only real players
+-            names[i] = this.server.getBotList().bots.get(i - this.realPlayers.size()).getGameProfile().getName(); // Leaves - only real players
++            names[i] = this.server.getBotList().bots.get(i - this.realPlayers.size()).getGameProfile().name(); // Leaves - only real players
+         }
+         // Leaves end - fakeplayer support
+ 
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index 6db23e8dd2a5907c0962001c68364a3985606ed5..455a8be6001832641dbcbaa01700a666381a49de 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -1438,7 +1438,6 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+         return this.hurtTime > 0;
+     }
+ 
+-    @Override
+     // Leaves start - optimize suffocation
+     public boolean couldPossiblyBeHurt(float amount) {
+         return !((float) this.damageCooldownTime > (float) this.invulnerableDuration / 2.0F) || !(amount <= this.lastHurt);
+diff --git a/net/minecraft/world/entity/animal/equine/AbstractHorse.java b/net/minecraft/world/entity/animal/equine/AbstractHorse.java
+index 2b37e73c120ec957be5d2919df783791f0bb0ad0..28ab4d1560e778ba884957cd7f4ae30900b42b19 100644
+--- a/net/minecraft/world/entity/animal/equine/AbstractHorse.java
++++ b/net/minecraft/world/entity/animal/equine/AbstractHorse.java
+@@ -300,14 +300,17 @@ public abstract class AbstractHorse extends Animal implements PlayerRideableJump
+ 
+     public void createInventory() {
+         SimpleContainer old = this.inventory;
+-        this.inventory = new SimpleContainer(this.getInventorySize(), (org.bukkit.entity.AbstractHorse) this.getBukkitEntity()); // CraftBukkit
+-        // Leaves start - pca
+-        this.inventory.addListener(inv -> {
+-            if (org.leavesmc.leaves.LeavesConfig.protocol.pca.enable) {
+-                org.leavesmc.leaves.protocol.PcaSyncProtocol.syncEntityToClient(this);
++        this.inventory = new SimpleContainer(this.getInventorySize(), (org.bukkit.entity.AbstractHorse) this.getBukkitEntity()) { // CraftBukkit
++            // Leaves start - pca
++            @Override
++            public void setChanged() {
++                super.setChanged();
++                if (org.leavesmc.leaves.LeavesConfig.protocol.pca.enable) {
++                    org.leavesmc.leaves.protocol.PcaSyncProtocol.syncEntityToClient(AbstractHorse.this);
++                }
+             }
+-        });
+-        // Leaves end - pca
++            // Leaves end - pca
++        };
+         if (old != null) {
+             int max = Math.min(old.getContainerSize(), this.inventory.getContainerSize());
+ 
+diff --git a/net/minecraft/world/entity/item/ItemEntity.java b/net/minecraft/world/entity/item/ItemEntity.java
+index 0cd04c3b0643b7b3bf34924279e140ab0b2b9c4c..3370d1651c85292c16c8fa621eb61277328bf3df 100644
+--- a/net/minecraft/world/entity/item/ItemEntity.java
++++ b/net/minecraft/world/entity/item/ItemEntity.java
+@@ -68,7 +68,7 @@ public class ItemEntity extends Entity implements TraceableEntity {
+         this.setItem(itemStack);
+         // Leaves start - vanilla yes, safe no
+         if (org.leavesmc.leaves.LeavesConfig.modify.useVanillaRandom) {
+-            this.setDeltaMovement(level.random.nextDouble() * 0.2 - 0.1, 0.2, level.random.nextDouble() * 0.2 - 0.1);
++            this.setDeltaMovement(level.getRandom().nextDouble() * 0.2 - 0.1, 0.2, level.getRandom().nextDouble() * 0.2 - 0.1);
+         } else {
+             this.setDeltaMovement(this.random.nextDouble() * 0.2 - 0.1, 0.2, this.random.nextDouble() * 0.2 - 0.1);
+         }
+diff --git a/net/minecraft/world/entity/item/PrimedTnt.java b/net/minecraft/world/entity/item/PrimedTnt.java
+index 8220444e618783ea89498f3d0ae29cab289a2bc7..f24925d73481b6af22ee477704bdac2a58d711f1 100644
+--- a/net/minecraft/world/entity/item/PrimedTnt.java
++++ b/net/minecraft/world/entity/item/PrimedTnt.java
+@@ -73,7 +73,7 @@ public class PrimedTnt extends Entity implements TraceableEntity {
+     public PrimedTnt(final Level level, final double x, final double y, final double z, final @Nullable LivingEntity owner) {
+         this(EntityTypes.TNT, level);
+         this.setPos(x, y, z);
+-        double rot = (org.leavesmc.leaves.LeavesConfig.modify.useVanillaRandom ? level.random.nextDouble() : this.getRandom().nextDouble()) * (float) (Math.PI * 2); // Paper - Don't use level random in entity constructors // Leaves - why?
++        double rot = (org.leavesmc.leaves.LeavesConfig.modify.useVanillaRandom ? level.getRandom().nextDouble() : this.getRandom().nextDouble()) * (float) (Math.PI * 2); // Paper - Don't use level random in entity constructors // Leaves - why?
+         this.setDeltaMovement(-Math.sin(rot) * 0.02, 0.2F, -Math.cos(rot) * 0.02);
+         this.setFuse(80);
+         this.xo = x;
+diff --git a/net/minecraft/world/entity/monster/Guardian.java b/net/minecraft/world/entity/monster/Guardian.java
+index 7acc643bb29a69144f50167963a2146cd242d1e2..98441feae4056d105aeaf63f84c9a90c200f177e 100644
+--- a/net/minecraft/world/entity/monster/Guardian.java
++++ b/net/minecraft/world/entity/monster/Guardian.java
+@@ -445,7 +445,7 @@ public class Guardian extends Monster {
+     @Override
+     public void thunderHit(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.LightningBolt lightning) {
+         if (org.leavesmc.leaves.LeavesConfig.modify.renewableSponges && !this.isRemoved() && !(this instanceof ElderGuardian)) {
+-            ElderGuardian elderGuardian = new ElderGuardian(EntityType.ELDER_GUARDIAN ,this.level());
++            ElderGuardian elderGuardian = new ElderGuardian(net.minecraft.world.entity.EntityTypes.ELDER_GUARDIAN ,this.level());
+             elderGuardian.snapTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
+             elderGuardian.finalizeSpawn(level ,this.level().getMinecraftWorld().getCurrentDifficultyAt(elderGuardian.blockPosition()), EntitySpawnReason.CONVERSION, null);
+             elderGuardian.setNoAi(this.isNoAi());
+diff --git a/net/minecraft/world/entity/monster/skeleton/Skeleton.java b/net/minecraft/world/entity/monster/skeleton/Skeleton.java
+index e7ccc027ac12933adafcb903c8c37f10f6af0aee..14293c8e4f1cf143f73a4b851b6087f871e1fd05 100644
+--- a/net/minecraft/world/entity/monster/skeleton/Skeleton.java
++++ b/net/minecraft/world/entity/monster/skeleton/Skeleton.java
+@@ -84,20 +84,11 @@ public class Skeleton extends AbstractSkeleton {
+     }
+ 
+     // Leaves start - spider jockeys drop gapples
+-    @Override
+-    protected void dropCustomDeathLoot(net.minecraft.server.level.ServerLevel level, DamageSource damageSource, boolean recentlyHit) {
+-        super.dropCustomDeathLoot(level, damageSource, recentlyHit);
+-        if (damageSource.getEntity() instanceof net.minecraft.world.entity.monster.Creeper creeper && creeper.isPowered() && !creeper.droppedSkulls) {
+-            creeper.droppedSkulls = true;
+-            this.spawnAtLocation(level, net.minecraft.world.item.Items.SKELETON_SKULL);
+-        }
+-    }
+-
+     @Override
+     protected void dropFromLootTable(net.minecraft.server.level.ServerLevel level, DamageSource damageSource, boolean causedByPlayer) {
+         super.dropFromLootTable(level, damageSource, causedByPlayer);
+         if (org.leavesmc.leaves.LeavesConfig.modify.spiderJockeysDropGapples > 0.0D) {
+-            if (this.getRootVehicle().getType() == EntityType.SPIDER && this.random.nextDouble() < org.leavesmc.leaves.LeavesConfig.modify.spiderJockeysDropGapples) {
++            if (this.getRootVehicle().getType() == EntityTypes.SPIDER && this.random.nextDouble() < org.leavesmc.leaves.LeavesConfig.modify.spiderJockeysDropGapples) {
+                 this.spawnAtLocation(level, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE));
+             }
+         }
+diff --git a/net/minecraft/world/entity/monster/spider/Spider.java b/net/minecraft/world/entity/monster/spider/Spider.java
+index 4f67992d15a1fe50411513104950dbc9dfa823a3..88a2c1f5ba7f489e831e0885cacebd28131d2ee6 100644
+--- a/net/minecraft/world/entity/monster/spider/Spider.java
++++ b/net/minecraft/world/entity/monster/spider/Spider.java
+@@ -147,7 +147,7 @@ public class Spider extends Monster {
+     protected void dropFromLootTable(net.minecraft.server.level.ServerLevel level, DamageSource damageSource, boolean causedByPlayer) {
+         super.dropFromLootTable(level, damageSource, causedByPlayer);
+         if (org.leavesmc.leaves.LeavesConfig.modify.spiderJockeysDropGapples > 0.0D) {
+-            if (this.hasPassenger(entity -> entity.getType() == EntityType.SKELETON) && this.random.nextDouble() < org.leavesmc.leaves.LeavesConfig.modify.spiderJockeysDropGapples) {
++            if (this.hasPassenger(entity -> entity.getType() == EntityTypes.SKELETON) && this.random.nextDouble() < org.leavesmc.leaves.LeavesConfig.modify.spiderJockeysDropGapples) {
+                 this.spawnAtLocation(level, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE));
+             }
+         }
+diff --git a/net/minecraft/world/entity/monster/zombie/Zombie.java b/net/minecraft/world/entity/monster/zombie/Zombie.java
+index 404cffdda86cf23c80d000a5bc54ae43ae21130a..f3295f45972e08cc95b79379f16d5a9a1cf19c3f 100644
+--- a/net/minecraft/world/entity/monster/zombie/Zombie.java
++++ b/net/minecraft/world/entity/monster/zombie/Zombie.java
+@@ -302,7 +302,7 @@ public class Zombie extends Monster {
+             int x = Mth.floor(this.getX());
+             int y = Mth.floor(this.getY());
+             int z = Mth.floor(this.getZ());
+-            EntityType<? extends Zombie> type = org.leavesmc.leaves.LeavesConfig.modify.oldMC.oldZombieReinforcement ? EntityType.ZOMBIE : this.getType(); // Leaves end - old zombie reinforcement
++            EntityType<? extends Zombie> type = org.leavesmc.leaves.LeavesConfig.modify.oldMC.oldZombieReinforcement ? EntityTypes.ZOMBIE : this.getType(); // Leaves end - old zombie reinforcement
+             Zombie reinforcement = type.create(level, EntitySpawnReason.REINFORCEMENT);
+             if (reinforcement == null) {
+                 return true;
+diff --git a/net/minecraft/world/entity/npc/villager/AbstractVillager.java b/net/minecraft/world/entity/npc/villager/AbstractVillager.java
+index 42539dd7bb0a57bf6271f6ccf4f4fd8dc1c93edf..e876c067ba5eade95a8abd2deec074b489a85f43 100644
+--- a/net/minecraft/world/entity/npc/villager/AbstractVillager.java
++++ b/net/minecraft/world/entity/npc/villager/AbstractVillager.java
+@@ -57,22 +57,23 @@ public abstract class AbstractVillager extends AgeableMob implements Npc, Mercha
+     private static final EntityDataAccessor<Integer> DATA_UNHAPPY_COUNTER = SynchedEntityData.defineId(AbstractVillager.class, EntityDataSerializers.INT);
+     private @Nullable Player tradingPlayer;
+     protected @Nullable MerchantOffers offers;
+-    private final SimpleContainer inventory = new SimpleContainer(8, (org.bukkit.craftbukkit.entity.CraftAbstractVillager) this.getBukkitEntity()); // CraftBukkit - add argument
++    private final SimpleContainer inventory = new SimpleContainer(8, (org.bukkit.craftbukkit.entity.CraftAbstractVillager) this.getBukkitEntity()) { // CraftBukkit - add argument
++        // Leaves start - pca
++        @Override
++        public void setChanged() {
++            super.setChanged();
++            if (org.leavesmc.leaves.LeavesConfig.protocol.pca.enable) {
++                org.leavesmc.leaves.protocol.PcaSyncProtocol.syncEntityToClient(AbstractVillager.this);
++            }
++        }
++        // Leaves end - pca
++    };
+     protected boolean voidTrade = false; // Leaves - force void trade
+ 
+     public AbstractVillager(final EntityType<? extends AbstractVillager> type, final Level level) {
+         super(type, level);
+         this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 16.0F);
+         this.setPathfindingMalus(PathType.FIRE, -1.0F);
+-        // Leaves start - pca
+-        if (!this.level().isClientSide()) {
+-            this.inventory.addListener(inventory -> {
+-                if (org.leavesmc.leaves.LeavesConfig.protocol.pca.enable) {
+-                    org.leavesmc.leaves.protocol.PcaSyncProtocol.syncEntityToClient(this);
+-                }
+-            });
+-        }
+-        // Leaves end - pca
+     }
+ 
+     @Override
+diff --git a/net/minecraft/world/entity/projectile/throwableitemprojectile/Snowball.java b/net/minecraft/world/entity/projectile/throwableitemprojectile/Snowball.java
+index c1870cc9be2b3d012709f11f4c3f8494e8fb0dc2..78d269f3306aa7e0176513ee55f40c1dfbd2f6ba 100644
+--- a/net/minecraft/world/entity/projectile/throwableitemprojectile/Snowball.java
++++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/Snowball.java
+@@ -60,7 +60,7 @@ public class Snowball extends ThrowableItemProjectile {
+         // Leaves start - make snowball can knockback player
+         if (org.leavesmc.leaves.LeavesConfig.modify.snowballAndEggCanKnockback && entity instanceof net.minecraft.server.level.ServerPlayer player) {
+             player.hurt(this.damageSources().thrown(this, this.getOwner()), 0.0000001F);
+-            player.knockback(0.4000000059604645D, this.getX() - player.getX(), this.getZ() - player.getZ(), this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.DAMAGE);
++            player.knockback(0.4000000059604645D, this.getX() - player.getX(), this.getZ() - player.getZ(), this.damageSources().thrown(this, this.getOwner()), 0.0F, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.DAMAGE);
+         }
+         // Leaves end - make snowball can knockback player
+     }
+diff --git a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java
+index d03376c341bb484cb8361ec4c6fbcc39f4ab25d0..05865bf88ede9e921e362664b770ff0aa3971a1f 100644
+--- a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java
++++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java
+@@ -64,7 +64,7 @@ public class ThrownEgg extends ThrowableItemProjectile {
+         // Leaves start - make egg can knockback player
+         if (org.leavesmc.leaves.LeavesConfig.modify.snowballAndEggCanKnockback && hitResult.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+             player.hurt(this.damageSources().thrown(this, this.getOwner()), 0.0000001F);
+-            player.knockback(0.4000000059604645D, this.getX() - player.getX(), this.getZ() - player.getZ(), this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.DAMAGE);
++            player.knockback(0.4000000059604645D, this.getX() - player.getX(), this.getZ() - player.getZ(), this.damageSources().thrown(this, this.getOwner()), 0.0F, false, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.DAMAGE);
+         }
+         // Leaves end - make egg can knockback player
+     }
+diff --git a/net/minecraft/world/entity/raid/Raid.java b/net/minecraft/world/entity/raid/Raid.java
+index 0372c9ddd3cf4e5aa0c59296fc221fd6ea5d2cd1..ca3c4aaf4ca925680e5693a0d21f7fdb13aca7d7 100644
+--- a/net/minecraft/world/entity/raid/Raid.java
++++ b/net/minecraft/world/entity/raid/Raid.java
+@@ -897,12 +897,12 @@ public class Raid {
+     private BlockPos getRavagerSpawnLocation(ServerLevel serverWorld, int proximity, int tries) {
+         int i = proximity == 0 ? 2 : 2 - proximity;
+         BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
+-        SpawnPlacementType spawnLocation = SpawnPlacements.getPlacementType(EntityType.RAVAGER);
++        SpawnPlacementType spawnLocation = SpawnPlacements.getPlacementType(EntityTypes.RAVAGER);
+ 
+         for (int j = 0; j < tries; j++) {
+-            float f = serverWorld.random.nextFloat() * (float) (Math.PI * 2);
+-            int k = this.center.getX() + Mth.floor(Mth.cos(f) * 32.0F * (float) i + serverWorld.random.nextInt(5));
+-            int l = this.center.getZ() + Mth.floor(Mth.sin(f) * 32.0F * (float) i + serverWorld.random.nextInt(5));
++            float f = serverWorld.getRandom().nextFloat() * (float) (Math.PI * 2);
++            int k = this.center.getX() + Mth.floor(Mth.cos(f) * 32.0F * (float) i + serverWorld.getRandom().nextInt(5));
++            int l = this.center.getZ() + Mth.floor(Mth.sin(f) * 32.0F * (float) i + serverWorld.getRandom().nextInt(5));
+             int m = serverWorld.getHeight(Heightmap.Types.WORLD_SURFACE, k, l);
+             mutable.set(k, m, l);
+ 
+@@ -911,7 +911,7 @@ public class Raid {
+             }
+             if (serverWorld.hasChunksAt(mutable.getX() - 10, mutable.getZ() - 10, mutable.getX() + 10, mutable.getZ() + 10)
+                 && serverWorld.isPositionEntityTicking(mutable)
+-                && (spawnLocation.isSpawnPositionOk(serverWorld, mutable, EntityType.RAVAGER)
++                && (spawnLocation.isSpawnPositionOk(serverWorld, mutable, EntityTypes.RAVAGER)
+                     || serverWorld.getBlockState(mutable.below()).is(Blocks.SNOW)
+                     && serverWorld.getBlockState(mutable).isAir())
+             ) {
+diff --git a/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java b/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
+index 793fb9530f816df25c1f46022920c6be0f48c053..7e0c0982f77134ea61aee2a90148bc5c7b9bb056 100644
+--- a/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
++++ b/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
+@@ -409,8 +409,10 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
+ 
+     // Leaves start - Fakeplayer
+     @Override
+-    public boolean canSimulateMovement() {
+-        return super.canSimulateMovement() || this.getControllingPassenger() instanceof org.leavesmc.leaves.bot.ServerBot;
++    public net.minecraft.world.entity.MoveSimulationType getMoveSimulationType() {
++        return this.getControllingPassenger() instanceof org.leavesmc.leaves.bot.ServerBot
++            ? net.minecraft.world.entity.MoveSimulationType.SERVER_AND_CLIENT
++            : super.getMoveSimulationType();
+     }
+     // Leaves end - Fakeplayer
+ 
+diff --git a/net/minecraft/world/item/ShearsItem.java b/net/minecraft/world/item/ShearsItem.java
+index 2b4ab3039ac59dbd89f894e13c12ca3a4ca37314..1913b30f1bfe013261b340fdf9917db90c98c695 100644
+--- a/net/minecraft/world/item/ShearsItem.java
++++ b/net/minecraft/world/item/ShearsItem.java
+@@ -81,7 +81,7 @@ public class ShearsItem extends Item {
+             return InteractionResult.SUCCESS;
+         } else {
+             // Leaves start - shears wrench
+-            InteractionResult result = org.leavesmc.leaves.util.ShearsWrenchUtil.tryApplyRotate(context, blockState);
++            InteractionResult result = org.leavesmc.leaves.util.ShearsWrenchUtil.tryApplyRotate(context, state);
+             return result == null ? super.useOn(context) : result;
+             // Leaves end - shears wrench
+         }
+diff --git a/net/minecraft/world/item/crafting/SmithingTransformRecipe.java b/net/minecraft/world/item/crafting/SmithingTransformRecipe.java
+index 044caa5dd7f6c38b3f6fb3af0119729290474d4c..09fc1ea0010305c8589b7e5bd58273ce44bf87a6 100644
+--- a/net/minecraft/world/item/crafting/SmithingTransformRecipe.java
++++ b/net/minecraft/world/item/crafting/SmithingTransformRecipe.java
+@@ -117,7 +117,7 @@ public class SmithingTransformRecipe extends SimpleSmithingRecipe {
+ 
+     // Leaves start - REI
+     public SlotDisplay getResult() {
+-        return this.result.display();
++        return new SlotDisplay.ItemStackSlotDisplay(this.result);
+     }
+     // Leaves end - REI
+ 
+diff --git a/net/minecraft/world/level/block/BuddingAmethystBlock.java b/net/minecraft/world/level/block/BuddingAmethystBlock.java
+index c5de54827ba65ab4b2d0615c9f4577711b9bf814..e2ceea06d973706ad9ddb962c5acd439a3531ed7 100644
+--- a/net/minecraft/world/level/block/BuddingAmethystBlock.java
++++ b/net/minecraft/world/level/block/BuddingAmethystBlock.java
+@@ -56,7 +56,7 @@ public class BuddingAmethystBlock extends AmethystBlock {
+     @Override
+     @org.jetbrains.annotations.Nullable
+     public net.minecraft.world.level.material.PushReaction getResetPushReaction() {
+-        return org.leavesmc.leaves.LeavesConfig.modify.movableBuddingAmethyst ? net.minecraft.world.level.material.PushReaction.NORMAL : null;
++        return org.leavesmc.leaves.LeavesConfig.modify.movableBuddingAmethyst ? net.minecraft.world.level.material.PushReaction.PUSH_PULL : null;
+     }
+     // Leaves end - budding amethyst can push by piston
+ }
+diff --git a/net/minecraft/world/level/block/SculkShriekerBlock.java b/net/minecraft/world/level/block/SculkShriekerBlock.java
+index 8e5a44aece83fa458a00c7583f94211febc92cd4..7835ff1b2f0d9d4690f29ec98a8f02903586e7f8 100644
+--- a/net/minecraft/world/level/block/SculkShriekerBlock.java
++++ b/net/minecraft/world/level/block/SculkShriekerBlock.java
+@@ -74,7 +74,7 @@ public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterlo
+     @Override
+     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+         if (level instanceof ServerLevel serverLevel && state.getValue(SHRIEKING) && !state.is(newState.getBlock())) {
+-            serverLevel.getBlockEntity(pos, BlockEntityType.SCULK_SHRIEKER).ifPresent(sculkShrieker -> sculkShrieker.tryRespond(serverLevel));
++            serverLevel.getBlockEntity(pos, net.minecraft.world.level.block.entity.BlockEntityTypes.SCULK_SHRIEKER).ifPresent(sculkShrieker -> sculkShrieker.tryRespond(serverLevel));
+         }
+         super.onRemove(state, level, pos, newState, movedByPiston);
+     }
+diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
+index 6c36fd7e0bb136afaa108827f3b90df8f0f7482a..fdb0b2bcb440c2ba71571267b31b3cadbc21692f 100644
+--- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
+@@ -234,7 +234,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+                 setChanged(level, pos, state);
+                     // Leaves start - pca
+                     if (org.leavesmc.leaves.LeavesConfig.protocol.pca.enable) {
+-                        org.leavesmc.leaves.protocol.PcaSyncProtocol.syncBlockEntityToClient(blockEntity);
++                        org.leavesmc.leaves.protocol.PcaSyncProtocol.syncBlockEntityToClient(entity);
+                     }
+                     // Leaves end - pca
+                 return true;
+diff --git a/net/minecraft/world/level/dimension/end/EnderDragonFight.java b/net/minecraft/world/level/dimension/end/EnderDragonFight.java
+index b7b3dcf0ece769633c84510817c582a03e07bb9d..87366093e3371b835f28668491ba42867a5220c6 100644
+--- a/net/minecraft/world/level/dimension/end/EnderDragonFight.java
++++ b/net/minecraft/world/level/dimension/end/EnderDragonFight.java
+@@ -337,8 +337,8 @@ public class EnderDragonFight extends SavedData {
+                             BlockPattern.BlockPatternMatch blockPatternMatch = this.exitPortalPattern.find(this.level, blockEntity.getBlockPos());
+                             if (blockPatternMatch != null) {
+                                 BlockPos blockPos = blockPatternMatch.getBlock(3, 3, 3).getPos();
+-                                if (this.portalLocation == null) {
+-                                    this.portalLocation = blockPos;
++                                if (this.exitPortalLocation == null) {
++                                    this.exitPortalLocation = blockPos;
+                                 }
+                                 //No need to judge whether optimizing option is open
+                                 cachePortalChunkIteratorX = i;
+@@ -350,23 +350,23 @@ public class EnderDragonFight extends SavedData {
+                 }
+             }
+ 
+-            if (this.needsStateScanning || this.portalLocation == null) {
++            if (this.needsStateScanning || this.exitPortalLocation == null) {
+                 if (cachePortalOriginIteratorY != -1) {
+                     i = cachePortalOriginIteratorY;
+                 } else {
+-                    i = this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, EndPodiumFeature.getLocation(BlockPos.ZERO)).getY();
++                    i = this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, getPodiumLocation(BlockPos.ZERO)).getY();
+                 }
+                 boolean notFirstSearch = false;
+                 for (j = i; j >= 0; --j) {
+                     BlockPattern.BlockPatternMatch result2 = null;
+                     if (notFirstSearch) {
+-                        result2 = org.leavesmc.leaves.util.BlockPatternHelper.partialSearchAround(this.exitPortalPattern, this.level, new BlockPos(EndPodiumFeature.getLocation(BlockPos.ZERO).getY(), j, EndPodiumFeature.getLocation(BlockPos.ZERO).getZ()));
++                        result2 = org.leavesmc.leaves.util.BlockPatternHelper.partialSearchAround(this.exitPortalPattern, this.level, new BlockPos(getPodiumLocation(BlockPos.ZERO).getY(), j, getPodiumLocation(BlockPos.ZERO).getZ()));
+                     } else {
+-                        result2 = this.exitPortalPattern.find(this.level, new BlockPos(EndPodiumFeature.getLocation(BlockPos.ZERO).getX(), j, EndPodiumFeature.getLocation(BlockPos.ZERO).getZ()));
++                        result2 = this.exitPortalPattern.find(this.level, new BlockPos(getPodiumLocation(BlockPos.ZERO).getX(), j, getPodiumLocation(BlockPos.ZERO).getZ()));
+                     }
+                     if (result2 != null) {
+-                        if (this.portalLocation == null) {
+-                            this.portalLocation = result2.getBlock(3, 3, 3).getPos();
++                        if (this.exitPortalLocation == null) {
++                            this.exitPortalLocation = result2.getBlock(3, 3, 3).getPos();
+                         }
+                         cachePortalOriginIteratorY = j;
+                         return result2;
