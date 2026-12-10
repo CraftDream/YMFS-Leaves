@@ -1,12 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Mon, 17 Jul 2023 23:16:58 +0800
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 13:37:10 +0800
 Subject: [PATCH] Dont respond ping before start fully
 
-This patch is Powered by Gale(https://github.com/GaleMC/Gale)
+---
+ .../server/network/ServerStatusPacketListenerImpl.java      | 6 ++++++
+ 1 file changed, 6 insertions(+)
 
 diff --git a/net/minecraft/server/network/ServerStatusPacketListenerImpl.java b/net/minecraft/server/network/ServerStatusPacketListenerImpl.java
-index 465559113071a47e706f77a5b0996597ee986b3d..f64b21ef2660a1e60e3d6cddef04950e983b3baa 100644
+index fc7b0b1..c813e4a 100644
 --- a/net/minecraft/server/network/ServerStatusPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerStatusPacketListenerImpl.java
 @@ -37,6 +37,12 @@ public class ServerStatusPacketListenerImpl implements ServerStatusPacketListene
@@ -22,3 +24,6 @@ index 465559113071a47e706f77a5b0996597ee986b3d..f64b21ef2660a1e60e3d6cddef04950e
              com.destroystokyo.paper.network.StandardPaperServerListPingEventImpl.processRequest(net.minecraft.server.MinecraftServer.getServer(), this.connection); // Paper - handle status request
          }
      }
+-- 
+2.53.0.windows.1
+
