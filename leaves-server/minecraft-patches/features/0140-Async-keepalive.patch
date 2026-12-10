@@ -1,11 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: HyacinthHaru <HyacinthHaru@foxmail.com>
-Date: Fri, 20 Mar 2026 11:43:05 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 14:00:45 +0800
 Subject: [PATCH] Async keepalive
 
+---
+ .../ServerCommonPacketListenerImpl.java       | 63 +++++++++++++++++++
+ 1 file changed, 63 insertions(+)
 
 diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-index cb9a4f669ae2ff772206bffde9255d239f47e1ea..87c2bbf6db1b041c96c886679862e6a4daaa7ca2 100644
+index 5aaf185..6211542 100644
 --- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 @@ -46,6 +46,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
@@ -16,27 +19,27 @@ index cb9a4f669ae2ff772206bffde9255d239f47e1ea..87c2bbf6db1b041c96c886679862e6a4
      private volatile boolean suspendFlushingOnServerThread = false;
      // CraftBukkit start
      public final org.bukkit.craftbukkit.CraftServer cserver;
-@@ -73,6 +74,8 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -71,6 +72,8 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+         this.pluginMessagerChannels = cookie.channels();
          this.keepAlive = cookie.keepAlive();
          // Paper end
-         this.profile = cookie.gameProfile(); // Leaves - protocol core
 +        this.lastKeepAliveResponse = this.keepAlive.lastKeepAliveTx; // Leaves - async keepalive
 +        org.leavesmc.leaves.network.AsyncKeepaliveManager.register(this); // Leaves - async keepalive
      }
  
      // Paper start - configuration phase API
-@@ -90,6 +93,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -88,6 +91,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
  
      @Override
-     public void onDisconnect(DisconnectionDetails details) {
+     public void onDisconnect(final DisconnectionDetails details) {
 +        org.leavesmc.leaves.network.AsyncKeepaliveManager.unregister(this); // Leaves - async keepalive
          if (this.isSingleplayerOwner()) {
              LOGGER.info("Stopping singleplayer server as player logged out");
              this.server.halt(false);
-@@ -104,6 +108,13 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -102,6 +106,13 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
  
      @Override
-     public void handleKeepAlive(ServerboundKeepAlivePacket packet) {
+     public void handleKeepAlive(final ServerboundKeepAlivePacket packet) {
 +        // Leaves start - async keepalive
 +        if (org.leavesmc.leaves.LeavesConfig.mics.asyncKeepalive.enable) {
 +            this.handleAsyncKeepAlive(packet);
@@ -47,7 +50,7 @@ index cb9a4f669ae2ff772206bffde9255d239f47e1ea..87c2bbf6db1b041c96c886679862e6a4
          // Paper start - improve keepalives
          long now = System.nanoTime();
          io.papermc.paper.util.KeepAlive.PendingKeepAlive pending = this.keepAlive.pendingKeepAlives.peek();
-@@ -141,6 +152,28 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -133,6 +144,28 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
          // Paper end - improve keepalives
      }
  
@@ -74,29 +77,29 @@ index cb9a4f669ae2ff772206bffde9255d239f47e1ea..87c2bbf6db1b041c96c886679862e6a4
 +    // Leaves end - async keepalive
 +
      @Override
-     public void handlePong(ServerboundPongPacket packet) {
+     public void handlePong(final ServerboundPongPacket serverboundPongPacket) {
      }
-@@ -278,6 +311,13 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -269,6 +302,13 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
      protected void keepConnectionAlive() {
          Profiler.get().push("keepAlive");
-         long millis = Util.getMillis();
+         long now = Util.getMillis();
 +        // Leaves start - async keepalive
 +        if (org.leavesmc.leaves.LeavesConfig.mics.asyncKeepalive.enable) {
-+            this.checkIfClosed(millis);
++            this.checkIfClosed(now);
 +            Profiler.get().pop();
 +            return;
 +        }
 +        // Leaves end - async keepalive
          // Paper start - improve keepalives
-         if (this.checkIfClosed(millis) && !this.processedDisconnect) {
+         if (this.checkIfClosed(now)) {
              long currTime = System.nanoTime();
-@@ -301,6 +341,29 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -292,6 +332,29 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
          Profiler.get().pop();
      }
  
 +    // Leaves start - async keepalive
 +    public void keepConnectionAliveAsync(long currentTimeNs, long currentTimeMs) {
-+        if (this.closed || this.processedDisconnect || !this.connection.isConnected()) {
++        if (this.closed || !this.connection.isConnected()) {
 +            return;
 +        }
 +
@@ -117,6 +120,9 @@ index cb9a4f669ae2ff772206bffde9255d239f47e1ea..87c2bbf6db1b041c96c886679862e6a4
 +    }
 +    // Leaves end - async keepalive
 +
-     private boolean checkIfClosed(long time) {
+     private boolean checkIfClosed(final long now) {
          if (this.closed) {
-             if (time - this.closedListenerTime >= 15000L) {
+             if (now - this.closedListenerTime >= 15000L) {
+-- 
+2.53.0.windows.1
+

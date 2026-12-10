@@ -1,27 +1,34 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Lumine1909 <133463833+Lumine1909@users.noreply.github.com>
-Date: Sat, 29 Nov 2025 21:01:21 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:58:42 +0800
 Subject: [PATCH] Fix stacked container destroyed drop
 
+---
+ net/minecraft/world/item/ItemUtils.java | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
 
 diff --git a/net/minecraft/world/item/ItemUtils.java b/net/minecraft/world/item/ItemUtils.java
-index 16fc5c89b652194afac64aaa29f72a25ba7ffcae..53ac755a10b2e915053feab358aa3b9fbc25547a 100644
+index beb13c4..f81f7fa 100644
 --- a/net/minecraft/world/item/ItemUtils.java
 +++ b/net/minecraft/world/item/ItemUtils.java
-@@ -39,6 +39,16 @@ public class ItemUtils {
+@@ -43,6 +43,17 @@ public class ItemUtils {
      }
  
-     public static void onContainerDestroyed(ItemEntity container, Iterable<ItemStack> contents) {
+     public static void onContainerDestroyed(final ItemEntity container, final Stream<ItemStack> contents) {
 +        if (org.leavesmc.leaves.LeavesConfig.fix.stackedContainerDestroyedDrop) {
++            final java.util.List<ItemStack> stacks = contents.toList();
 +            for (int i = 0; i < container.getItem().getCount(); i++) {
-+                createDroppedItem(container, contents);
++                createDroppedItem(container, stacks.stream());
 +            }
 +        } else {
 +            createDroppedItem(container, contents);
 +        }
 +    }
 +
-+    private static void createDroppedItem(ItemEntity container, Iterable<ItemStack> contents) {
++    private static void createDroppedItem(final ItemEntity container, final Stream<ItemStack> contents) {
          Level level = container.level();
          if (!level.isClientSide()) {
              // Paper start - call EntityDropItemEvent
+-- 
+2.53.0.windows.1
+

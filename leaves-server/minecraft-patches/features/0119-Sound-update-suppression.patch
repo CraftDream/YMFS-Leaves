@@ -1,28 +1,32 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: MC_XiaoHei <xiaohei.xor7@outlook.com>
-Date: Tue, 20 May 2025 12:08:40 +0000
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:50:45 +0800
 Subject: [PATCH] Sound update suppression
 
+---
+ net/minecraft/world/level/block/SculkSensorBlock.java | 11 ++++++++++-
+ .../level/block/entity/SculkSensorBlockEntity.java    |  4 ++--
+ 2 files changed, 12 insertions(+), 3 deletions(-)
 
 diff --git a/net/minecraft/world/level/block/SculkSensorBlock.java b/net/minecraft/world/level/block/SculkSensorBlock.java
-index 593fab3d2a70bcd6832dd777afa4973f22abbaeb..0207f5d28d7a7673f82df5ce9e0e596c6756ecf6 100644
+index 6e217de..2a2ecb3 100644
 --- a/net/minecraft/world/level/block/SculkSensorBlock.java
 +++ b/net/minecraft/world/level/block/SculkSensorBlock.java
-@@ -96,7 +96,7 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
+@@ -91,7 +91,7 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
      @Override
-     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+     public void stepOn(final Level level, final BlockPos pos, final BlockState onState, final Entity entity) {
          if (!level.isClientSide()
--            && canActivate(state)
-+            && canActivate(state, pos) // Leaves - Sound update suppression
-             && entity.getType() != EntityType.WARDEN
-             && level.getBlockEntity(pos) instanceof SculkSensorBlockEntity sculkSensorBlockEntity
+-            && canActivate(onState)
++            && canActivate(onState, pos) // Leaves - Sound update suppression
+             && !entity.is(EntityTypes.WARDEN)
+             && level.getBlockEntity(pos) instanceof SculkSensorBlockEntity sculkSensor
              && level instanceof ServerLevel serverLevel
-@@ -211,6 +211,15 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
+@@ -194,6 +194,15 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
          return state.getValue(PHASE);
      }
  
 +    // Leaves start - Sound update suppression
-+    public static boolean canActivate(BlockState state, BlockPos pos) {
++    public static boolean canActivate(final BlockState state, final BlockPos pos) {
 +        if (org.leavesmc.leaves.LeavesConfig.modify.oldMC.updater.soundUpdateSuppression && !(state.getBlock() instanceof SculkSensorBlock)) {
 +            throw new org.leavesmc.leaves.util.UpdateSuppressionException(pos, null, state.getBlock(), null, new IllegalArgumentException());
 +        }
@@ -30,28 +34,31 @@ index 593fab3d2a70bcd6832dd777afa4973f22abbaeb..0207f5d28d7a7673f82df5ce9e0e596c
 +    }
 +    // Leaves end - Sound update suppression
 +
-     public static boolean canActivate(BlockState state) {
-         return state.getBlock() instanceof SculkSensorBlock &&  getPhase(state) == SculkSensorPhase.INACTIVE; // Paper - Check for a valid type
+     public static boolean canActivate(final BlockState state) {
+         return state.getBlock() instanceof SculkSensorBlock && getPhase(state) == SculkSensorPhase.INACTIVE; // Paper - Check for a valid type
      }
 diff --git a/net/minecraft/world/level/block/entity/SculkSensorBlockEntity.java b/net/minecraft/world/level/block/entity/SculkSensorBlockEntity.java
-index 39aa9e1703ade12899f26ffc8063895e52138adb..b6d0af221c083f29215d2c56f07b4b3954acc86b 100644
+index 7903289..2b88743 100644
 --- a/net/minecraft/world/level/block/entity/SculkSensorBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/SculkSensorBlockEntity.java
-@@ -113,7 +113,7 @@ public class SculkSensorBlockEntity extends BlockEntity implements GameEventList
-         public boolean canReceiveVibration(ServerLevel level, BlockPos pos, Holder<GameEvent> gameEvent, GameEvent.@Nullable Context context) {
-             return (!pos.equals(this.blockPos) || !gameEvent.is(GameEvent.BLOCK_DESTROY) && !gameEvent.is(GameEvent.BLOCK_PLACE))
-                 && VibrationSystem.getGameEventFrequency(gameEvent) != 0
+@@ -115,7 +115,7 @@ public class SculkSensorBlockEntity extends BlockEntity implements GameEventList
+         ) {
+             return (!pos.equals(this.blockPos) || !event.is(GameEvent.BLOCK_DESTROY) && !event.is(GameEvent.BLOCK_PLACE))
+                 && VibrationSystem.getGameEventFrequency(event) != 0
 -                && SculkSensorBlock.canActivate(SculkSensorBlockEntity.this.getBlockState());
 +                && SculkSensorBlock.canActivate(SculkSensorBlockEntity.this.getBlockState(), pos); // Leaves - Sound update suppression
          }
  
          @Override
-@@ -121,7 +121,7 @@ public class SculkSensorBlockEntity extends BlockEntity implements GameEventList
-             ServerLevel level, BlockPos pos, Holder<GameEvent> gameEvent, @Nullable Entity entity, @Nullable Entity playerEntity, float distance
+@@ -128,7 +128,7 @@ public class SculkSensorBlockEntity extends BlockEntity implements GameEventList
+             final float receivingDistance
          ) {
-             BlockState blockState = SculkSensorBlockEntity.this.getBlockState();
--            if (SculkSensorBlock.canActivate(blockState)) {
-+            if (SculkSensorBlock.canActivate(blockState, pos)) { // Leaves - Sound update suppression
-                 int gameEventFrequency = VibrationSystem.getGameEventFrequency(gameEvent);
-                 SculkSensorBlockEntity.this.setLastVibrationFrequency(gameEventFrequency);
-                 int redstoneStrengthForDistance = VibrationSystem.getRedstoneStrengthForDistance(distance, this.getListenerRadius());
+             BlockState state = SculkSensorBlockEntity.this.getBlockState();
+-            if (SculkSensorBlock.canActivate(state)) {
++            if (SculkSensorBlock.canActivate(state, pos)) { // Leaves - Sound update suppression
+                 int eventFrequency = VibrationSystem.getGameEventFrequency(event);
+                 SculkSensorBlockEntity.this.setLastVibrationFrequency(eventFrequency);
+                 int calculatedPower = VibrationSystem.getRedstoneStrengthForDistance(receivingDistance, this.getListenerRadius());
+-- 
+2.53.0.windows.1
+

@@ -1,14 +1,17 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Lumine1909 <133463833+Lumine1909@users.noreply.github.com>
-Date: Sat, 29 Nov 2025 23:32:57 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:59:06 +0800
 Subject: [PATCH] Force minecraft command
 
+---
+ net/minecraft/commands/Commands.java | 16 +++++++++++++++-
+ 1 file changed, 15 insertions(+), 1 deletion(-)
 
 diff --git a/net/minecraft/commands/Commands.java b/net/minecraft/commands/Commands.java
-index 668eb52d71d77f75c24d4840be9a6c49d96dfc34..f4452de35a589612c11b413f6e09524b90d2d507 100644
+index 891a4d2..78eccd5 100644
 --- a/net/minecraft/commands/Commands.java
 +++ b/net/minecraft/commands/Commands.java
-@@ -185,7 +185,21 @@ public class Commands {
+@@ -195,7 +195,21 @@ public class Commands {
              return !requirement.test(this.noPermissionSource);
          }
      };
@@ -29,5 +32,8 @@ index 668eb52d71d77f75c24d4840be9a6c49d96dfc34..f4452de35a589612c11b413f6e09524b
 +    };
 +    // Leaves end - force minecraft command
  
-     public Commands(Commands.CommandSelection selection, CommandBuildContext context) {
+     public Commands(final Commands.CommandSelection commandSelection, final CommandBuildContext context) {
      // Paper start - Brigadier API - modern minecraft overloads that do not use redirects but are copies instead
+-- 
+2.53.0.windows.1
+

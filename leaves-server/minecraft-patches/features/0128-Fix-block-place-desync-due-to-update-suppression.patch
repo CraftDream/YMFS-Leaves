@@ -1,37 +1,51 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: MC_XiaoHei <xor7xiaohei@gmail.com>
-Date: Sat, 5 Jul 2025 09:48:47 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:54:28 +0800
 Subject: [PATCH] Fix block place desync due to update suppression
 
+---
+ net/minecraft/world/item/ItemStack.java | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
 
 diff --git a/net/minecraft/world/item/ItemStack.java b/net/minecraft/world/item/ItemStack.java
-index 2d01258e377ad1d628b193d15d794a057c3d11b4..f0a27175e044f49f47ac012e0d81b61832ff5af5 100644
+index 7efc16a..2340f73 100644
 --- a/net/minecraft/world/item/ItemStack.java
 +++ b/net/minecraft/world/item/ItemStack.java
-@@ -395,8 +395,18 @@ public final class ItemStack implements DataComponentHolder {
-                 }
-             }
-             InteractionResult interactionResult;
+@@ -392,8 +392,18 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+             List<net.minecraft.world.level.block.entity.BlockEntity> capturedBlockEntities;
+             org.bukkit.TreeType treeType;
+             InteractionResult result;
 +            // Leaves start - fix block place desync due to update suppression
 +            org.leavesmc.leaves.util.UpdateSuppressionException ue = null;
              try {
-                 interactionResult = item.useOn(context);
+                 result = usedItem.useOn(context);
 +            } catch (org.leavesmc.leaves.util.UpdateSuppressionException ex) {
-+                interactionResult = net.minecraft.world.InteractionResult.SUCCESS.configurePaper(e -> e.placedBlockAt(clickedPos.immutable()));
++                result = net.minecraft.world.InteractionResult.SUCCESS.configurePaper(e -> e.placedBlockAt(pos.immutable()));
 +                ue = ex;
-+                ue.provideBlock(context.getLevel(), context.getClickedPos(), serverLevel.getBlockState(context.getClickedPos()).getBlock());
++                ue.provideBlock(context.getLevel(), context.getClickedPos(), level.getBlockState(context.getClickedPos()).getBlock());
 +                if (player != null) {
 +                    ue.providePlayer((net.minecraft.server.level.ServerPlayer) player);
 +                }
 +            // Leaves end - fix block place desync due to update suppression
              } finally {
-                 serverLevel.captureBlockStates = false;
+                 level.captureBlockStates = false;
+                 level.captureTreeGeneration = false;
+@@ -438,6 +448,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+                     }
+                     player.awardStat(Stats.ITEM_USED.get(usedItem)); // SPIGOT-7236 - award stat
+                 }
++                if (ue != null) throw ue; // Leaves - fix block place desync due to update suppression
+                 return result;
              }
-@@ -543,6 +553,7 @@ public final class ItemStack implements DataComponentHolder {
-             serverLevel.capturedBlockStates.clear();
-             // CraftBukkit end
  
-+            if (ue != null) throw ue; // Leaves - fix block place desync due to update suppression
-             return interactionResult;
+@@ -514,6 +525,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+                 return result;
+                 // CraftBukkit end
+             } else {
++                if (ue != null) throw ue; // Leaves - fix block place desync due to update suppression
+                 return result;
+             }
          }
-     }
+-- 
+2.53.0.windows.1
+

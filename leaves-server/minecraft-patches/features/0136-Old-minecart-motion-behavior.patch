@@ -1,58 +1,59 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: MC_XiaoHei <xor7xiaohei@gmail.com>
-Date: Wed, 8 Oct 2025 18:07:47 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:58:23 +0800
 Subject: [PATCH] Old minecart motion behavior
 
-This patch is Powered by [CPCA](https://github.com/liuyuexiaoyu1/carpet_pc_additon)
-
-This patch is based on the following mixins:
-* "com/pigconnon/carpet_pc_addition/mixin/MinecartMotionFix/EntityMixin.java"
-* "com/pigconnon/carpet_pc_addition/mixin/MinecartMotionFix/NetherPortalBlockMixin.java"
-By: liuyuexiaoyu1
-As part of: CPCA (https://github.com/liuyuexiaoyu1/carpet_pc_additon)
-Licensed under: MIT (https://mit-license.org)
+---
+ net/minecraft/world/entity/Entity.java             |  2 +-
+ .../world/level/block/NetherPortalBlock.java       | 14 ++++++++++++--
+ 2 files changed, 13 insertions(+), 3 deletions(-)
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 381205deb6ad8117921bd34c8d8fa080f1ff8aab..f92421c3157e35fbf8dcc59680a933962ab9be4a 100644
+index 7da0788..076fdd8 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -4209,7 +4209,7 @@ public abstract class Entity implements SyncedDataHolder, DebugValueSource, Name
-                 teleportTransition.relatives().contains(Relative.Y) ? 0.0 : vec3.y(),
-                 teleportTransition.relatives().contains(Relative.Z) ? 0.0 : vec3.z()
+@@ -4377,7 +4377,7 @@ public abstract class Entity
+                 transition.relatives().contains(Relative.Y) ? 0.0 : passengerOffset.y(),
+                 transition.relatives().contains(Relative.Z) ? 0.0 : passengerOffset.z()
              );
--        return teleportTransition.withPosition(vec31).withRotation(f, f1).transitionAsPassenger();
-+        return org.leavesmc.leaves.LeavesConfig.modify.oldMC.oldMinecartMotionBehavior ? new TeleportTransition(teleportTransition.newLevel(), teleportTransition.position(), teleportTransition.deltaMovement(), 0, 0, teleportTransition.postTeleportTransition()) : teleportTransition.withPosition(vec31).withRotation(f, f1).transitionAsPassenger(); // Leaves - old minecart motion behavior
+-        return transition.withPosition(passengerPos).withRotation(passengerYRot, passengerXRot).transitionAsPassenger();
++        return org.leavesmc.leaves.LeavesConfig.modify.oldMC.oldMinecartMotionBehavior ? new TeleportTransition(transition.newLevel(), transition.position(), transition.deltaMovement(), 0, 0, transition.postTeleportTransition()) : transition.withPosition(passengerPos).withRotation(passengerYRot, passengerXRot).transitionAsPassenger(); // Leaves - old minecart motion behavior
      }
  
-     private void sendTeleportTransitionToRidingPlayers(TeleportTransition teleportTransition) {
+     private void sendTeleportTransitionToPlayers(final ServerLevel serverLevel, final TeleportTransition transition) {
 diff --git a/net/minecraft/world/level/block/NetherPortalBlock.java b/net/minecraft/world/level/block/NetherPortalBlock.java
-index 2688d5b86a77e1552e6322e7b80a0217a441afd4..d6c16096d7d975477db525640ee966ab8198d78f 100644
+index 67a069b..a7deb68 100644
 --- a/net/minecraft/world/level/block/NetherPortalBlock.java
 +++ b/net/minecraft/world/level/block/NetherPortalBlock.java
-@@ -256,14 +256,24 @@ public class NetherPortalBlock extends Block implements Portal {
-         double d = rectangle.axis1Size;
-         double d1 = rectangle.axis2Size;
+@@ -270,7 +270,16 @@ public class NetherPortalBlock extends Block implements Portal {
+         double width = foundRectangle.axis1Size;
+         double height = foundRectangle.axis2Size;
          EntityDimensions dimensions = entity.getDimensions(entity.getPose());
--        int i = axis == axis1 ? 0 : 90;
+-        int outputRotation = portalAxis == axis ? 0 : 90;
 +        // Leaves start - old minecart motion behavior
-+        int i;
++        int outputRotation;
 +        Vec3 vec3d3;
 +        if (org.leavesmc.leaves.LeavesConfig.modify.oldMC.oldMinecartMotionBehavior) {
-+            vec3d3 = axis == axis1 ? entity.getDeltaMovement() : new Vec3(entity.getDeltaMovement().z, entity.getDeltaMovement().y, -entity.getDeltaMovement().x);
-+            i = 0;
++            vec3d3 = portalAxis == axis ? entity.getDeltaMovement() : new Vec3(entity.getDeltaMovement().z, entity.getDeltaMovement().y, -entity.getDeltaMovement().x);
++            outputRotation = 0;
 +        } else {
 +            vec3d3 = Vec3.ZERO;
-+            i = axis == axis1 ? 0 : 90;
++            outputRotation = portalAxis == axis ? 0 : 90;
 +        }
-         double d2 = dimensions.width() / 2.0 + (d - dimensions.width()) * offset.x();
-         double d3 = (d1 - dimensions.height()) * offset.y();
-         double d4 = 0.5 + offset.z();
-         boolean flag = axis1 == Direction.Axis.X;
-         Vec3 vec3 = new Vec3(blockPos.getX() + (flag ? d2 : d4), blockPos.getY() + d3, blockPos.getZ() + (flag ? d4 : d2));
-         Vec3 vec31 = PortalShape.findCollisionFreePosition(vec3, level, entity, dimensions);
--        return new TeleportTransition(level, vec31, Vec3.ZERO, i, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), postTeleportTransition, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.NETHER_PORTAL); // CraftBukkit
-+        return new TeleportTransition(level, vec31, vec3d3, i, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), postTeleportTransition, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.NETHER_PORTAL); // CraftBukkit
+         double offsetRight = dimensions.width() / 2.0 + (width - dimensions.width()) * offset.x();
+         double offsetUp = (height - dimensions.height()) * offset.y();
+         double offsetForward = 0.5 + offset.z();
+@@ -282,8 +291,9 @@ public class NetherPortalBlock extends Block implements Portal {
+         );
+         Vec3 collisionFreePos = PortalShape.findCollisionFreePosition(targetPos, newLevel, entity, dimensions);
+         return new TeleportTransition(
+-            newLevel, collisionFreePos, Vec3.ZERO, outputRotation, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), postTeleportTransition
++            newLevel, collisionFreePos, vec3d3, outputRotation, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), postTeleportTransition
+         ).withCause(org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.NETHER_PORTAL); // CraftBukkit
 +        // Leaves end - old minecart motion behavior
      }
  
      @Override
+-- 
+2.53.0.windows.1
+
