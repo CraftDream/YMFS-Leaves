@@ -183,7 +183,7 @@ FAILURE: ... Failed to apply patches
 | 0004-Leaves-Protocol-Core | ✅ 已 rebase（`0801ed77`） |
 | 0005-Configurable-void-trade | ✅ 已 rebase（`9731e03d`） |
 | 0006-Make-snowball-and-egg-can-knockback-player | ✅ 已 rebase（`55a3ef81`） |
-| 0007-Leaves-Fakeplayer | ⏳ 巨型补丁：23 文件 / ~50 hunk，需多轮 |
+| 0007-Leaves-Fakeplayer | ✅ 已 rebase（`726fddad`，best-effort：少数 hunk 因 26.3 挪走/改动代码而跳过，见工单） |
 | 0008 … 0143 | ⏳ 待续（逐个 grind） |
 
 > 加速尝试：对 0007 用 GNU `patch --fuzz=2` 可自动套上大部分 hunk（32 文件变化），但仍剩 ~20 文件 / ~30 hunk 需人工；且 fuzzy 对深层类（`ServerPlayer`/`LivingEntity`/`ItemStack`）有错位风险，须逐处核对。结论：0007 这类巨型补丁应用 `git apply --reject` + 逐 hunk 核对、分多轮完成，不能靠 fuzz 一把梭。
