@@ -1,31 +1,35 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Mon, 3 Feb 2025 16:42:23 +0800
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 13:22:42 +0800
 Subject: [PATCH] Fix trapdoor feature
 
+---
+ net/minecraft/world/level/block/TrapDoorBlock.java | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
 
 diff --git a/net/minecraft/world/level/block/TrapDoorBlock.java b/net/minecraft/world/level/block/TrapDoorBlock.java
-index b45ae50db32c4156b8f8008335673d20c570c72d..1a298a81583e7fa80cac578ffcce65d15ea6be97 100644
+index 98ecd65..d3aec6d 100644
 --- a/net/minecraft/world/level/block/TrapDoorBlock.java
 +++ b/net/minecraft/world/level/block/TrapDoorBlock.java
-@@ -139,6 +139,8 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock implements SimpleW
-                     hasNeighborSignal = eventRedstone.getNewCurrent() > 0;
+@@ -124,6 +124,7 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock implements SimpleW
+                     return;
                  }
-                 // CraftBukkit end
-+
+                 // Paper end - Call BlockRedstoneEvent
 +                /* Leaves - it is feature, not bug!
                  // Paper start - break redstone on trapdoors early
-                 boolean open = state.getValue(TrapDoorBlock.OPEN) != hasNeighborSignal;
+                 boolean open = state.getValue(TrapDoorBlock.OPEN) != signal;
                  // note: this must run before any state for this block/its neighbours are written to the world
-@@ -157,8 +159,9 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock implements SimpleW
+@@ -142,8 +143,8 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock implements SimpleW
                          }
                      }
                  }
 -                if (open) {
 -                    // Paper end - break redstone on trapdoors early
 +                */
-+
-+                if (state.getValue(TrapDoorBlock.OPEN) != hasNeighborSignal) {
-                     state = state.setValue(OPEN, hasNeighborSignal);
-                     this.playSound(null, level, pos, hasNeighborSignal);
++                if (state.getValue(TrapDoorBlock.OPEN) != signal) {
+                     state = state.setValue(OPEN, signal);
+                     this.playSound(null, level, pos, signal);
                  }
+-- 
+2.53.0.windows.1
+
