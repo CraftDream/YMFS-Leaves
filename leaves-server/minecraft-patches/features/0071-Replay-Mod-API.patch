@@ -1,15 +1,29 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Tue, 4 Feb 2025 19:45:19 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 15:17:43 +0800
 Subject: [PATCH] Replay Mod API
 
-This patch is Powered by ReplayMod(https://github.com/ReplayMod)
+---
+ .../commands/CommandSourceStack.java          |   2 +-
+ .../arguments/selector/EntitySelector.java    |  12 +-
+ net/minecraft/server/MinecraftServer.java     |  10 +-
+ net/minecraft/server/PlayerAdvancements.java  |   2 +-
+ net/minecraft/server/ServerScoreboard.java    |   4 +-
+ .../server/commands/ListPlayersCommand.java   |   2 +-
+ net/minecraft/server/commands/OpCommand.java  |   2 +-
+ .../server/commands/ParticleCommand.java      |  10 +-
+ .../server/commands/TeamMsgCommand.java       |   2 +-
+ .../server/commands/WhitelistCommand.java     |   2 +-
+ .../server/gui/PlayerListComponent.java       |   4 +-
+ net/minecraft/server/level/ServerLevel.java   |   4 +-
+ net/minecraft/server/players/PlayerList.java  | 176 +++++++++++++++++-
+ 13 files changed, 199 insertions(+), 33 deletions(-)
 
 diff --git a/net/minecraft/commands/CommandSourceStack.java b/net/minecraft/commands/CommandSourceStack.java
-index 566304106fd4f1c677a56e7c66282d1570e7b974..539cc641d894cc74051e01da7acc5a62b84ffb7c 100644
+index 7cbcc88..1a11cc3 100644
 --- a/net/minecraft/commands/CommandSourceStack.java
 +++ b/net/minecraft/commands/CommandSourceStack.java
-@@ -562,7 +562,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
+@@ -570,7 +570,7 @@ public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCo
  
      @Override
      public Collection<String> getOnlinePlayerNames() {
@@ -19,71 +33,75 @@ index 566304106fd4f1c677a56e7c66282d1570e7b974..539cc641d894cc74051e01da7acc5a62
  
      @Override
 diff --git a/net/minecraft/commands/arguments/selector/EntitySelector.java b/net/minecraft/commands/arguments/selector/EntitySelector.java
-index af71e0e1eb1c93745f3e4954ecc8fbd2ad4808a3..f3829564681faff3ae8971ed90b947b4a082a636 100644
+index 6c05b92..2046d84 100644
 --- a/net/minecraft/commands/arguments/selector/EntitySelector.java
 +++ b/net/minecraft/commands/arguments/selector/EntitySelector.java
-@@ -126,11 +126,12 @@ public class EntitySelector {
-             return this.findPlayers(source);
-         } else if (this.playerName != null) {
-             ServerPlayer playerByName = source.getServer().getPlayerList().getPlayerByName(this.playerName);
-+            playerByName = playerByName instanceof org.leavesmc.leaves.replay.ServerPhotographer ? null : playerByName; // Leaves - skip photographer
-             return playerByName == null ? List.of() : List.of(playerByName);
-         } else if (this.entityUUID != null) {
-             for (ServerLevel serverLevel : source.getServer().getAllLevels()) {
-                 Entity entity = serverLevel.getEntity(this.entityUUID);
+@@ -144,13 +144,14 @@ public class EntitySelector {
+ 
+         if (this.playerName != null) {
+             ServerPlayer result = sender.getServer().getPlayerList().getPlayerByName(this.playerName);
++            result = result instanceof org.leavesmc.leaves.replay.ServerPhotographer ? null : result; // Leaves - skip photographer
+             return result == null ? List.of() : List.of(result);
+         }
+ 
+         if (this.entityUUID != null) {
+             for (ServerLevel level : sender.getServer().getAllLevels()) {
+                 Entity entity = level.getEntity(this.entityUUID);
 -                if (entity != null) {
-+                if (entity != null && !(entity instanceof org.leavesmc.leaves.replay.ServerPhotographer)) {
-                     if (entity.getType().isEnabled(source.enabledFeatures())) {
++                if (entity != null && !(entity instanceof org.leavesmc.leaves.replay.ServerPhotographer)) { // Leaves - skip photographer
+                     if (entity.getType().isEnabled(sender.enabledFeatures())) {
                          return List.of(entity);
                      }
-@@ -144,7 +145,7 @@ public class EntitySelector {
-             AABB absoluteAabb = this.getAbsoluteAabb(vec3);
+@@ -164,7 +165,7 @@ public class EntitySelector {
+             AABB absoluteAabb = this.getAbsoluteAabb(pos);
              if (this.currentEntity) {
-                 Predicate<Entity> predicate = this.getPredicate(vec3, absoluteAabb, null);
--                return source.getEntity() != null && predicate.test(source.getEntity()) ? List.of(source.getEntity()) : List.of();
-+                return source.getEntity() != null && !(source.getEntity() instanceof org.leavesmc.leaves.replay.ServerPhotographer) && predicate.test(source.getEntity()) ? List.of(source.getEntity()) : List.of(); // Leaves - skip photographer
-             } else {
-                 Predicate<Entity> predicate = this.getPredicate(vec3, absoluteAabb, source.enabledFeatures());
-                 List<Entity> list = new ObjectArrayList<>();
-@@ -155,6 +156,7 @@ public class EntitySelector {
-                         this.addEntities(list, serverLevel1, absoluteAabb, predicate);
-                     }
-                 }
-+                list.removeIf(entity -> entity instanceof org.leavesmc.leaves.replay.ServerPhotographer); // Leaves - skip photographer
- 
-                 return this.sortAndLimit(vec3, list);
+                 Predicate<Entity> predicate = this.getPredicate(pos, absoluteAabb, null);
+-                return sender.getEntity() != null && predicate.test(sender.getEntity()) ? List.of(sender.getEntity()) : List.of();
++                return sender.getEntity() != null && !(sender.getEntity() instanceof org.leavesmc.leaves.replay.ServerPhotographer) && predicate.test(sender.getEntity()) ? List.of(sender.getEntity()) : List.of(); // Leaves - skip photographer
              }
-@@ -190,9 +192,11 @@ public class EntitySelector {
-         this.checkPermissions(source);
-         if (this.playerName != null) {
-             ServerPlayer playerByName = source.getServer().getPlayerList().getPlayerByName(this.playerName);
-+            playerByName = playerByName instanceof org.leavesmc.leaves.replay.ServerPhotographer ? null : playerByName; // Leaves - skip photographer
-             return playerByName == null ? List.of() : List.of(playerByName);
-         } else if (this.entityUUID != null) {
-             ServerPlayer playerByName = source.getServer().getPlayerList().getPlayer(this.entityUUID);
-+            playerByName = playerByName instanceof org.leavesmc.leaves.replay.ServerPhotographer ? null : playerByName; // Leaves - skip photographer
-             return playerByName == null ? List.of() : List.of(playerByName);
-         } else {
-             Vec3 vec3 = this.position.apply(source.getPosition());
-@@ -204,11 +208,11 @@ public class EntitySelector {
-                 int resultLimit = this.getResultLimit();
-                 List<ServerPlayer> players;
-                 if (this.isWorldLimited()) {
--                    players = source.getLevel().getPlayers(predicate, resultLimit);
-+                    players = source.getLevel().getPlayers((player -> !(player instanceof org.leavesmc.leaves.replay.ServerPhotographer) && predicate.test(player)), resultLimit); // Leaves - skip photographer
-                 } else {
-                     players = new ObjectArrayList<>();
  
--                    for (ServerPlayer serverPlayer1 : source.getServer().getPlayerList().getPlayers()) {
-+                    for (ServerPlayer serverPlayer1 : source.getServer().getPlayerList().realPlayers) { // Leaves - only real players
-                         if (predicate.test(serverPlayer1)) {
-                             players.add(serverPlayer1);
-                             if (players.size() >= resultLimit) {
+             Predicate<Entity> predicate = this.getPredicate(pos, absoluteAabb, sender.enabledFeatures());
+@@ -176,6 +177,7 @@ public class EntitySelector {
+                     this.addEntities(result, level, absoluteAabb, predicate);
+                 }
+             }
++            result.removeIf(entity -> entity instanceof org.leavesmc.leaves.replay.ServerPhotographer); // Leaves - skip photographer
+ 
+             return this.sortAndLimit(pos, result);
+         }
+@@ -210,11 +212,13 @@ public class EntitySelector {
+         this.checkPermissions(sender);
+         if (this.playerName != null) {
+             ServerPlayer result = sender.getServer().getPlayerList().getPlayerByName(this.playerName);
++            result = result instanceof org.leavesmc.leaves.replay.ServerPhotographer ? null : result; // Leaves - skip photographer
+             return result == null ? List.of() : List.of(result);
+         }
+ 
+         if (this.entityUUID != null) {
+             ServerPlayer result = sender.getServer().getPlayerList().getPlayer(this.entityUUID);
++            result = result instanceof org.leavesmc.leaves.replay.ServerPhotographer ? null : result; // Leaves - skip photographer
+             return result == null ? List.of() : List.of(result);
+         }
+ 
+@@ -228,11 +232,11 @@ public class EntitySelector {
+         int limit = this.getResultLimit();
+         List<ServerPlayer> result;
+         if (this.isWorldLimited()) {
+-            result = sender.getLevel().getPlayers(predicate, limit);
++            result = sender.getLevel().getPlayers((player -> !(player instanceof org.leavesmc.leaves.replay.ServerPhotographer) && predicate.test(player)), limit); // Leaves - skip photographer
+         } else {
+             result = new ObjectArrayList<>();
+ 
+-            for (ServerPlayer player : sender.getServer().getPlayerList().getPlayers()) {
++            for (ServerPlayer player : sender.getServer().getPlayerList().realPlayers) { // Leaves - only real players
+                 if (predicate.test(player)) {
+                     result.add(player);
+                     if (result.size() >= limit) {
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 5a46df87c6af968c583bbfc2bdf365ad7779d90d..972dccc49fc6636168e82caa6a259a4b6d456d21 100644
+index 1ed5a8a..ef27b57 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1733,7 +1733,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1729,7 +1729,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      }
  
      private ServerStatus.Players buildPlayerStatus() {
@@ -92,7 +110,7 @@ index 5a46df87c6af968c583bbfc2bdf365ad7779d90d..972dccc49fc6636168e82caa6a259a4b
          int maxPlayers = this.getMaxPlayers();
          if (this.hidesOnlinePlayers()) {
              return new ServerStatus.Players(maxPlayers, players.size(), List.of());
-@@ -1960,7 +1960,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1933,7 +1933,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
  
      @Override
      public int getPlayerCount() {
@@ -101,38 +119,38 @@ index 5a46df87c6af968c583bbfc2bdf365ad7779d90d..972dccc49fc6636168e82caa6a259a4b
      }
  
      public String[] getPlayerNames() {
-@@ -2164,7 +2164,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
-         } else {
-             int i = 0;
+@@ -2155,7 +2155,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
  
--            for (ServerPlayer serverPlayer : this.getPlayerList().getPlayers()) {
-+            for (ServerPlayer serverPlayer : this.getPlayerList().realPlayers) { // Leaves - only real player
-                 // Paper start - Expand PlayerGameModeChangeEvent
-                 org.bukkit.event.player.PlayerGameModeChangeEvent event = serverPlayer.setGameMode(gameMode, org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.DEFAULT_GAMEMODE, null);
-                 if (event == null || event.isCancelled()) {
-@@ -2328,7 +2328,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
-                     if (Thread.currentThread() != this.serverThread) return; // Paper
-                     // Paper start - we don't need to save everything, just advancements
-                     // this.getPlayerList().saveAll();
--                    for (final ServerPlayer player : this.getPlayerList().getPlayers()) {
-+                    for (final ServerPlayer player : this.getPlayerList().realPlayers) { // Leaves - only real players
-                         player.getAdvancements().save();
-                     }
-                     // Paper end - we don't need to save everything, just advancements
-@@ -2466,7 +2466,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+         int count = 0;
+ 
+-        for (ServerPlayer player : this.getPlayerList().getPlayers()) {
++        for (ServerPlayer player : this.getPlayerList().realPlayers) { // Leaves - only real player
+             // Paper start - Expand PlayerGameModeChangeEvent
+             org.bukkit.event.player.PlayerGameModeChangeEvent event = player.setGameMode(gameType, org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.DEFAULT_GAMEMODE, null);
+             if (event == null || event.isCancelled()) {
+@@ -2325,7 +2325,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+                 if (Thread.currentThread() != this.serverThread) return; // Paper
+                 // Paper start - we don't need to save everything, just advancements
+                 // this.getPlayerList().saveAll();
+-                for (final ServerPlayer player : this.getPlayerList().getPlayers()) {
++                for (final ServerPlayer player : this.getPlayerList().realPlayers) { // Leaves - only real players
+                     player.getAdvancements().save();
+                 }
+                 // Paper end - we don't need to save everything, just advancements
+@@ -2460,7 +2460,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              PlayerList playerList = this.getPlayerList();
              UserWhiteList whiteList = playerList.getWhiteList();
  
--            for (ServerPlayer serverPlayer : Lists.newArrayList(playerList.getPlayers())) {
-+            for (ServerPlayer serverPlayer : Lists.newArrayList(playerList.realPlayers)) { // Leaves - only real player
-                 if (!whiteList.isWhiteListed(serverPlayer.nameAndId()) && !this.getPlayerList().isOp(serverPlayer.nameAndId())) { // Paper - Fix kicking ops when whitelist is reloaded (MC-171420)
-                     serverPlayer.connection.disconnect(net.kyori.adventure.text.Component.text(org.spigotmc.SpigotConfig.whitelistMessage), org.bukkit.event.player.PlayerKickEvent.Cause.WHITELIST); // Paper - use configurable message & kick event cause
+-            for (ServerPlayer player : Lists.newArrayList(playerList.getPlayers())) {
++            for (ServerPlayer player : Lists.newArrayList(playerList.realPlayers)) { // Leaves - only real player
+                 if (!whiteList.isWhiteListed(player.nameAndId()) && !this.getPlayerList().isOp(player.nameAndId())) { // Paper - Fix kicking ops when whitelist is reloaded (MC-171420)
+                     player.connection.disconnect(net.kyori.adventure.text.Component.text(org.spigotmc.SpigotConfig.whitelistMessage), org.bukkit.event.player.PlayerKickEvent.Cause.WHITELIST); // Paper - use configurable message & kick event cause
                  }
 diff --git a/net/minecraft/server/PlayerAdvancements.java b/net/minecraft/server/PlayerAdvancements.java
-index 80d7227cb889fd3ef5d8563a00af5f3219b4496a..9feb4cd646534dd1b8b05e0bd9353131d03da7b7 100644
+index 7382285..7dd3599 100644
 --- a/net/minecraft/server/PlayerAdvancements.java
 +++ b/net/minecraft/server/PlayerAdvancements.java
-@@ -172,7 +172,7 @@ public class PlayerAdvancements {
+@@ -173,7 +173,7 @@ public class PlayerAdvancements {
          }
          // Leaves end - spectator don't get advancement
          // Leaves start - bot can't get advancement
@@ -142,63 +160,63 @@ index 80d7227cb889fd3ef5d8563a00af5f3219b4496a..9feb4cd646534dd1b8b05e0bd9353131
          }
          // Leaves end - bot can't get advancement
 diff --git a/net/minecraft/server/ServerScoreboard.java b/net/minecraft/server/ServerScoreboard.java
-index 2f4b9ea0f35f10d36b4c88f51227329e3f135841..4187f19acf042a402167e4385902268121b09444 100644
+index 4856a2b..2ad3470 100644
 --- a/net/minecraft/server/ServerScoreboard.java
 +++ b/net/minecraft/server/ServerScoreboard.java
-@@ -251,7 +251,7 @@ public class ServerScoreboard extends Scoreboard {
-     public void startTrackingObjective(Objective objective) {
-         List<Packet<?>> startTrackingPackets = this.getStartTrackingPackets(objective);
+@@ -250,7 +250,7 @@ public class ServerScoreboard extends Scoreboard {
+     public void startTrackingObjective(final Objective objective) {
+         List<Packet<?>> packets = this.getStartTrackingPackets(objective);
  
--        for (ServerPlayer serverPlayer : this.server.getPlayerList().getPlayers()) {
-+        for (ServerPlayer serverPlayer : this.server.getPlayerList().realPlayers) { // Leaves - only real players
-             if (serverPlayer.getBukkitEntity().getScoreboard().getHandle() != this) continue; // CraftBukkit - Only players on this board
-             for (Packet<?> packet : startTrackingPackets) {
-                 serverPlayer.connection.send(packet);
-@@ -277,7 +277,7 @@ public class ServerScoreboard extends Scoreboard {
-     public void stopTrackingObjective(Objective objective) {
-         List<Packet<?>> stopTrackingPackets = this.getStopTrackingPackets(objective);
+-        for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
++        for (ServerPlayer player : this.server.getPlayerList().realPlayers) { // Leaves - only real players
+             if (player.getBukkitEntity().getScoreboard().getHandle() != this) continue; // CraftBukkit - Only players on this board
+             for (Packet<?> packet : packets) {
+                 player.connection.send(packet);
+@@ -276,7 +276,7 @@ public class ServerScoreboard extends Scoreboard {
+     public void stopTrackingObjective(final Objective objective) {
+         List<Packet<?>> packets = this.getStopTrackingPackets(objective);
  
--        for (ServerPlayer serverPlayer : this.server.getPlayerList().getPlayers()) {
-+        for (ServerPlayer serverPlayer : this.server.getPlayerList().realPlayers) { // Leaves - only real players
-             if (serverPlayer.getBukkitEntity().getScoreboard().getHandle() != this) continue; // CraftBukkit - Only players on this board
-             for (Packet<?> packet : stopTrackingPackets) {
-                 serverPlayer.connection.send(packet);
+-        for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
++        for (ServerPlayer player : this.server.getPlayerList().realPlayers) { // Leaves - only real players
+             if (player.getBukkitEntity().getScoreboard().getHandle() != this) continue; // CraftBukkit - Only players on this board
+             for (Packet<?> packet : packets) {
+                 player.connection.send(packet);
 diff --git a/net/minecraft/server/commands/ListPlayersCommand.java b/net/minecraft/server/commands/ListPlayersCommand.java
-index e7c778a7f292fd0749cbd5e6586ad1b93ac7f29e..024b56405bb58801b17a6adad7fec7a461d12a5c 100644
+index b850c90..312dcc5 100644
 --- a/net/minecraft/server/commands/ListPlayersCommand.java
 +++ b/net/minecraft/server/commands/ListPlayersCommand.java
 @@ -33,7 +33,7 @@ public class ListPlayersCommand {
-     private static int format(CommandSourceStack source, Function<ServerPlayer, Component> nameExtractor) {
+     private static int format(final CommandSourceStack source, final Function<ServerPlayer, Component> formatter) {
          PlayerList playerList = source.getServer().getPlayerList();
          // CraftBukkit start
 -        List<ServerPlayer> playersTemp = playerList.getPlayers();
-+        List<ServerPlayer> playersTemp = playerList.realPlayers;
++        List<ServerPlayer> playersTemp = playerList.realPlayers; // Leaves - only real player
          if (source.getBukkitSender() instanceof org.bukkit.entity.Player) {
              org.bukkit.entity.Player sender = (org.bukkit.entity.Player) source.getBukkitSender();
              playersTemp = playersTemp.stream().filter((ep) -> sender.canSee(ep.getBukkitEntity())).collect(java.util.stream.Collectors.toList());
 diff --git a/net/minecraft/server/commands/OpCommand.java b/net/minecraft/server/commands/OpCommand.java
-index 590891d70a71ab30ceae3a3cf1923745e7c20b26..0ede1e5c73a0071e854de70f81ae1fc6a1d6dc59 100644
+index 20cbc0e..b355088 100644
 --- a/net/minecraft/server/commands/OpCommand.java
 +++ b/net/minecraft/server/commands/OpCommand.java
 @@ -25,7 +25,7 @@ public class OpCommand {
-                             (commandContext, suggestionsBuilder) -> {
-                                 PlayerList playerList = commandContext.getSource().getServer().getPlayerList();
+                             (c, p) -> {
+                                 PlayerList list = c.getSource().getServer().getPlayerList();
                                  return SharedSuggestionProvider.suggest(
--                                    playerList.getPlayers()
-+                                    playerList.realPlayers // Leaves - only real player
-                                         .stream()
-                                         .filter(serverPlayer -> !playerList.isOp(serverPlayer.nameAndId()))
-                                         .map(serverPlayer -> serverPlayer.getGameProfile().name()),
+-                                    list.getPlayers().stream().filter(player -> !list.isOp(player.nameAndId())).map(pl -> pl.getGameProfile().name()), p
++                                    list.realPlayers.stream().filter(player -> !list.isOp(player.nameAndId())).map(pl -> pl.getGameProfile().name()), p // Leaves - only real player
+                                 );
+                             }
+                         )
 diff --git a/net/minecraft/server/commands/ParticleCommand.java b/net/minecraft/server/commands/ParticleCommand.java
-index b5cb0fd45c1e33f40ff38e86772c9e6cc06c10a0..e9ac6ee47fd9c3d73e55a3467bb1c53f931609d0 100644
+index ce8a8e6..390464a 100644
 --- a/net/minecraft/server/commands/ParticleCommand.java
 +++ b/net/minecraft/server/commands/ParticleCommand.java
 @@ -36,7 +36,7 @@ public class ParticleCommand {
                                  0.0F,
                                  0,
                                  false,
--                                commandContext.getSource().getServer().getPlayerList().getPlayers()
-+                                commandContext.getSource().getServer().getPlayerList().realPlayers // Leaves - only real player
+-                                c.getSource().getServer().getPlayerList().getPlayers()
++                                c.getSource().getServer().getPlayerList().realPlayers // Leaves - only real player
                              )
                          )
                          .then(
@@ -206,114 +224,114 @@ index b5cb0fd45c1e33f40ff38e86772c9e6cc06c10a0..e9ac6ee47fd9c3d73e55a3467bb1c53f
                                          0.0F,
                                          0,
                                          false,
--                                        context1.getSource().getServer().getPlayerList().getPlayers()
-+                                        context1.getSource().getServer().getPlayerList().realPlayers // Leaves - only real player
+-                                        c.getSource().getServer().getPlayerList().getPlayers()
++                                        c.getSource().getServer().getPlayerList().realPlayers // Leaves - only real player
                                      )
                                  )
                                  .then(
 @@ -68,7 +68,7 @@ public class ParticleCommand {
-                                                                 FloatArgumentType.getFloat(context1, "speed"),
-                                                                 IntegerArgumentType.getInteger(context1, "count"),
+                                                                 FloatArgumentType.getFloat(c, "speed"),
+                                                                 IntegerArgumentType.getInteger(c, "count"),
                                                                  false,
--                                                                context1.getSource().getServer().getPlayerList().getPlayers()
-+                                                                context1.getSource().getServer().getPlayerList().realPlayers // Leaves - only real player
+-                                                                c.getSource().getServer().getPlayerList().getPlayers()
++                                                                c.getSource().getServer().getPlayerList().realPlayers // Leaves - only real player
                                                              )
                                                          )
                                                          .then(
 @@ -82,7 +82,7 @@ public class ParticleCommand {
-                                                                         FloatArgumentType.getFloat(context1, "speed"),
-                                                                         IntegerArgumentType.getInteger(context1, "count"),
+                                                                         FloatArgumentType.getFloat(c, "speed"),
+                                                                         IntegerArgumentType.getInteger(c, "count"),
                                                                          true,
--                                                                        context1.getSource().getServer().getPlayerList().getPlayers()
-+                                                                        context1.getSource().getServer().getPlayerList().realPlayers // Leaves - only real player
+-                                                                        c.getSource().getServer().getPlayerList().getPlayers()
++                                                                        c.getSource().getServer().getPlayerList().realPlayers // Leaves - only real player
                                                                      )
                                                                  )
                                                                  .then(
 @@ -112,7 +112,7 @@ public class ParticleCommand {
-                                                                         FloatArgumentType.getFloat(context1, "speed"),
-                                                                         IntegerArgumentType.getInteger(context1, "count"),
+                                                                         FloatArgumentType.getFloat(c, "speed"),
+                                                                         IntegerArgumentType.getInteger(c, "count"),
                                                                          false,
--                                                                        context1.getSource().getServer().getPlayerList().getPlayers()
-+                                                                        context1.getSource().getServer().getPlayerList().realPlayers // Leaves - only real player
+-                                                                        c.getSource().getServer().getPlayerList().getPlayers()
++                                                                        c.getSource().getServer().getPlayerList().realPlayers // Leaves - only real player
                                                                      )
                                                                  )
                                                                  .then(
 diff --git a/net/minecraft/server/commands/TeamMsgCommand.java b/net/minecraft/server/commands/TeamMsgCommand.java
-index 0ae4d68dfe42004839a0c5ad457de592f6b4af8b..1d1e396e4b29f33669872fb39e3a7f1d474a49f7 100644
+index 6a79944..4fa37a9 100644
 --- a/net/minecraft/server/commands/TeamMsgCommand.java
 +++ b/net/minecraft/server/commands/TeamMsgCommand.java
-@@ -40,7 +40,7 @@ public class TeamMsgCommand {
-                                 } else {
-                                     List<ServerPlayer> list = commandSourceStack.getServer()
-                                         .getPlayerList()
--                                        .getPlayers()
-+                                        .realPlayers // Leaves - only real players
-                                         .stream()
-                                         .filter(player -> player == entityOrException || player.getTeam() == team)
-                                         .toList();
+@@ -41,7 +41,7 @@ public class TeamMsgCommand {
+ 
+                                 List<ServerPlayer> receivers = source.getServer()
+                                     .getPlayerList()
+-                                    .getPlayers()
++                                    .realPlayers // Leaves - only real players
+                                     .stream()
+                                     .filter(receiver -> receiver == entity || receiver.getTeam() == team)
+                                     .toList();
 diff --git a/net/minecraft/server/commands/WhitelistCommand.java b/net/minecraft/server/commands/WhitelistCommand.java
-index 305273583b3d2ad233c6cd67883baad15fe572eb..ce2939eac9c66e0c6eaac1570c4da19d908662ad 100644
+index 3bc559b..99aac6d 100644
 --- a/net/minecraft/server/commands/WhitelistCommand.java
 +++ b/net/minecraft/server/commands/WhitelistCommand.java
-@@ -44,7 +44,7 @@ public class WhitelistCommand {
-                                     (commandContext, suggestionsBuilder) -> {
-                                         PlayerList playerList = commandContext.getSource().getServer().getPlayerList();
+@@ -45,7 +45,7 @@ public class WhitelistCommand {
+                                     (c, p) -> {
+                                         PlayerList list = c.getSource().getServer().getPlayerList();
                                          return SharedSuggestionProvider.suggest(
--                                            playerList.getPlayers()
-+                                            playerList.realPlayers // Leaves - only real player
+-                                            list.getPlayers()
++                                            list.realPlayers // Leaves - only real player
                                                  .stream()
                                                  .map(Player::nameAndId)
-                                                 .filter(nameAndId -> !playerList.getWhiteList().isWhiteListed(nameAndId))
+                                                 .filter(nameAndId -> !list.getWhiteList().isWhiteListed(nameAndId))
 diff --git a/net/minecraft/server/gui/PlayerListComponent.java b/net/minecraft/server/gui/PlayerListComponent.java
-index 5a8cd3e6b448a4472092690cf589bca10b142126..8f22d5faf89006153b1fff4ff0b622f8de9fb588 100644
+index 37c9f98..d7fb250 100644
 --- a/net/minecraft/server/gui/PlayerListComponent.java
 +++ b/net/minecraft/server/gui/PlayerListComponent.java
 @@ -17,8 +17,8 @@ public class PlayerListComponent extends JList<String> {
          if (this.tickCount++ % 20 == 0) {
-             Vector<String> list = new Vector<>();
+             Vector<String> players = new Vector<>();
  
 -            for (int i = 0; i < this.server.getPlayerList().getPlayers().size(); i++) {
--                list.add(this.server.getPlayerList().getPlayers().get(i).getGameProfile().name());
+-                players.add(this.server.getPlayerList().getPlayers().get(i).getGameProfile().name());
 +            for (int i = 0; i < this.server.getPlayerList().realPlayers.size(); i++) { // Leaves - only real players
-+                list.add(this.server.getPlayerList().realPlayers.get(i).getGameProfile().name()); // Leaves - only real players
++                players.add(this.server.getPlayerList().realPlayers.get(i).getGameProfile().name()); // Leaves - only real players
              }
  
-             this.setListData(list);
+             this.setListData(players);
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index b06e7dd6f1ce735d4ea9b4c3f75c004adc296487..499714800b2160cf163fc7a37e287f655a9d80ee 100644
+index 23bcd4d..f7fcd13 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -2816,7 +2816,7 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
-             if (entity instanceof ServerPlayer serverPlayer) {
-                 ServerLevel.this.players.add(serverPlayer);
+@@ -3117,7 +3117,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+             if (entity instanceof ServerPlayer player) {
+                 ServerLevel.this.players.add(player);
                  // Leaves start - skip
--                if (!(serverPlayer instanceof org.leavesmc.leaves.bot.ServerBot)) {
-+                if (!(serverPlayer instanceof org.leavesmc.leaves.bot.ServerBot) && !(serverPlayer instanceof org.leavesmc.leaves.replay.ServerPhotographer)) { // and photographer
-                     ServerLevel.this.realPlayers.add(serverPlayer);
+-                if (!(player instanceof org.leavesmc.leaves.bot.ServerBot)) {
++                if (!(player instanceof org.leavesmc.leaves.bot.ServerBot) && !(player instanceof org.leavesmc.leaves.replay.ServerPhotographer)) { // and photographer
+                     ServerLevel.this.realPlayers.add(player);
                  }
                  // Leaves end - skip
-@@ -2899,7 +2899,7 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
-             if (entity instanceof ServerPlayer serverPlayer) {
-                 ServerLevel.this.players.remove(serverPlayer);
+@@ -3191,7 +3191,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+             if (entity instanceof ServerPlayer player) {
+                 ServerLevel.this.players.remove(player);
                  // Leaves start - skip
--                if (!(serverPlayer instanceof org.leavesmc.leaves.bot.ServerBot)) {
-+                if (!(serverPlayer instanceof org.leavesmc.leaves.bot.ServerBot) && !(serverPlayer instanceof org.leavesmc.leaves.replay.ServerPhotographer)) { // and photographer
-                     ServerLevel.this.realPlayers.remove(serverPlayer);
+-                if (!(player instanceof org.leavesmc.leaves.bot.ServerBot)) {
++                if (!(player instanceof org.leavesmc.leaves.bot.ServerBot) && !(player instanceof org.leavesmc.leaves.replay.ServerPhotographer)) { // and photographer
+                     ServerLevel.this.realPlayers.remove(player);
                  }
                  // Leaves end - skip
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index ffc04a2e30b407df64bba4a887b14932c02c0caa..d554f228f3a5c645990d14660a6807473eebec03 100644
+index 9836532..a1df78d 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
-@@ -130,6 +130,7 @@ public abstract class PlayerList {
+@@ -131,6 +131,7 @@ public abstract class PlayerList {
+     private int viewDistance;
      private int simulationDistance;
-     private boolean allowCommandsForAllPlayers;
      private int sendAllPlayerInfoIn;
 +    public final List<ServerPlayer> realPlayers = new java.util.concurrent.CopyOnWriteArrayList(); // Leaves - replay api
  
      // CraftBukkit start
      private org.bukkit.craftbukkit.CraftServer cserver;
-@@ -153,6 +154,128 @@ public abstract class PlayerList {
+@@ -157,6 +158,127 @@ public abstract class PlayerList {
  
      abstract public void loadAndSaveFiles(); // Paper - fix converting txt to json file; moved from DedicatedPlayerList constructor
  
@@ -325,18 +343,17 @@ index ffc04a2e30b407df64bba4a887b14932c02c0caa..d554f228f3a5c645990d14660a680747
 +        ServerLevel worldserver1 = worldserver;
 +
 +        player.setServerLevel(worldserver1);
-+        player.spawnIn(worldserver1);
 +        player.gameMode.setLevel(player.level());
 +
 +        LevelData worlddata = worldserver1.getLevelData();
 +
-+        ServerGamePacketListenerImpl playerconnection = new ServerGamePacketListenerImpl(this.server, connection, player, CommonListenerCookie.createInitial(player.gameProfile, false));
++        ServerGamePacketListenerImpl playerconnection = new ServerGamePacketListenerImpl(this.server, connection, player, CommonListenerCookie.createInitial(player.getGameProfile(), false));
 +        GameRules gamerules = worldserver1.getGameRules();
 +        boolean flag = gamerules.get(GameRules.IMMEDIATE_RESPAWN);
 +        boolean flag1 = gamerules.get(GameRules.REDUCED_DEBUG_INFO);
 +        boolean flag2 = gamerules.get(GameRules.LIMITED_CRAFTING);
 +
-+        playerconnection.send(new ClientboundLoginPacket(player.getId(), worlddata.isHardcore(), this.server.levelKeys(), this.getMaxPlayers(), worldserver1.getWorld().getSendViewDistance(), worldserver1.getWorld().getSimulationDistance(), flag1, !flag, flag2, player.createCommonSpawnInfo(worldserver1), this.server.enforceSecureProfile())); // Paper - replace old player chunk management
++        playerconnection.send(new ClientboundLoginPacket(player.getId(), worlddata.isHardcore(), this.server.levelKeys(), this.getMaxPlayers(), io.papermc.paper.FeatureHooks.getViewDistance(worldserver1), io.papermc.paper.FeatureHooks.getSimulationDistance(worldserver1), flag1, !flag, flag2, player.createCommonSpawnInfo(worldserver1), this.server.usesAuthentication(), this.server.enforceSecureProfile())); // Paper - replace old player chunk management
 +        player.getBukkitEntity().sendSupportedChannels(); // CraftBukkit
 +        playerconnection.send(new ClientboundChangeDifficultyPacket(worlddata.getDifficulty(), worlddata.isDifficultyLocked()));
 +        playerconnection.send(new ClientboundPlayerAbilitiesPacket(player.getAbilities()));
@@ -412,7 +429,7 @@ index ffc04a2e30b407df64bba4a887b14932c02c0caa..d554f228f3a5c645990d14660a680747
 +
 +        player.sentListPacket = true;
 +        player.suppressTrackerForLogin = false;
-+        ((ServerLevel)player.level()).getChunkSource().chunkMap.addEntity(player);
++        player.level().getChunkSource().addEntity(player); // Paper - track entity now
 +
 +        this.sendLevelInfo(player, worldserver1);
 +
@@ -424,8 +441,8 @@ index ffc04a2e30b407df64bba4a887b14932c02c0caa..d554f228f3a5c645990d14660a680747
 +        worldserver1 = player.level();
 +        java.util.Iterator<net.minecraft.world.effect.MobEffectInstance> iterator = player.getActiveEffects().iterator();
 +        while (iterator.hasNext()) {
-+            MobEffectInstance mobeffect = iterator.next();
-+            playerconnection.send(new ClientboundUpdateMobEffectPacket(player.getId(), mobeffect, false));
++            net.minecraft.world.effect.MobEffectInstance mobeffect = iterator.next();
++            playerconnection.send(new net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket(player.getId(), mobeffect, false));
 +        }
 +
 +        if (player.isDeadOrDying()) {
@@ -433,16 +450,16 @@ index ffc04a2e30b407df64bba4a887b14932c02c0caa..d554f228f3a5c645990d14660a680747
 +                    .getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
 +            player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket(
 +                    new net.minecraft.world.level.chunk.EmptyLevelChunk(worldserver1, player.chunkPosition(), plains),
-+                    worldserver1.getLightEngine(), null, null, false)
++                    worldserver1.getLightEngine(), (java.util.BitSet)null, (java.util.BitSet) null, false)
 +            );
 +        }
 +    }
 +    // Leaves end - replay mod api
 +
-     public void placeNewPlayer(Connection connection, ServerPlayer player, CommonListenerCookie cookie) {
+     public void placeNewPlayer(final Connection connection, final ServerPlayer player, final CommonListenerCookie cookie) {
          player.isRealPlayer = true; // Paper
          player.loginTime = System.currentTimeMillis(); // Paper - Replace OfflinePlayer#getLastPlayed
-@@ -221,6 +344,7 @@ public abstract class PlayerList {
+@@ -225,6 +347,7 @@ public abstract class PlayerList {
  
          // player.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(this.players)); // CraftBukkit - replaced with loop below
          this.players.add(player);
@@ -450,15 +467,15 @@ index ffc04a2e30b407df64bba4a887b14932c02c0caa..d554f228f3a5c645990d14660a680747
          this.playersByName.put(player.getScoreboardName().toLowerCase(java.util.Locale.ROOT), player); // Spigot
          this.playersByUUID.put(player.getUUID(), player);
          // this.broadcastAll(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(player))); // CraftBukkit - replaced with loop below
-@@ -426,6 +550,7 @@ public abstract class PlayerList {
+@@ -416,6 +539,7 @@ public abstract class PlayerList {
      }
  
-     protected void save(ServerPlayer player) {
+     protected void save(final ServerPlayer player) {
 +        if (player instanceof org.leavesmc.leaves.replay.ServerPhotographer) return; // Leaves - skip photographer
          if (!player.getBukkitEntity().isPersistent()) return; // CraftBukkit
          player.lastSave = MinecraftServer.currentTick; // Paper - Incremental chunk and player saving
          this.playerIo.save(player);
-@@ -440,6 +565,43 @@ public abstract class PlayerList {
+@@ -430,6 +554,43 @@ public abstract class PlayerList {
          }
      }
  
@@ -484,7 +501,7 @@ index ffc04a2e30b407df64bba4a887b14932c02c0caa..d554f228f3a5c645990d14660a680747
 +
 +        worldserver.removePlayerImmediately(entityplayer, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
 +        entityplayer.retireScheduler();
-+        entityplayer.getAdvancements().stopListening();
++        entityplayer.getAdvancements().clearTriggers();
 +        this.players.remove(entityplayer);
 +        this.playersByName.remove(entityplayer.getScoreboardName().toLowerCase(java.util.Locale.ROOT));
 +        this.server.getCustomBossEvents().onPlayerDisconnect(entityplayer);
@@ -499,38 +516,38 @@ index ffc04a2e30b407df64bba4a887b14932c02c0caa..d554f228f3a5c645990d14660a680747
 +    }
 +    // Leaves stop - replay mod api
 +
-     public net.kyori.adventure.text.@Nullable Component remove(ServerPlayer player) { // CraftBukkit - return string // Paper - return Component
+     public net.kyori.adventure.text.@Nullable Component remove(final ServerPlayer player) { // Paper - return Component
          // Paper start - Fix kick event leave message not being sent
          return this.remove(player, net.kyori.adventure.text.Component.translatable("multiplayer.player.left", net.kyori.adventure.text.format.NamedTextColor.YELLOW, io.papermc.paper.configuration.GlobalConfiguration.get().messages.useDisplayNameInQuitMessage ? player.getBukkitEntity().displayName() : io.papermc.paper.adventure.PaperAdventure.asAdventure(player.getDisplayName())));
-@@ -513,6 +675,7 @@ public abstract class PlayerList {
+@@ -502,6 +663,7 @@ public abstract class PlayerList {
          player.retireScheduler(); // Paper - Folia schedulers
-         player.getAdvancements().stopListening();
+         player.getAdvancements().clearTriggers();
          this.players.remove(player);
 +        this.realPlayers.remove(player); // Leaves - replay api
          this.playersByName.remove(player.getScoreboardName().toLowerCase(java.util.Locale.ROOT)); // Spigot
          this.server.getCustomBossEvents().onPlayerDisconnect(player);
          UUID uuid = player.getUUID();
-@@ -827,14 +990,14 @@ public abstract class PlayerList {
+@@ -814,14 +976,14 @@ public abstract class PlayerList {
      }
  
      public String[] getPlayerNamesArray() {
--        String[] strings = new String[this.players.size() + this.server.getBotList().bots.size()]; // Leaves - fakeplayer support
-+        String[] strings = new String[this.realPlayers.size() + this.server.getBotList().bots.size()]; // Leaves - fakeplayer support, and skip photographer
+-        String[] names = new String[this.players.size() + this.server.getBotList().bots.size()]; // Leaves - fakeplayer support
++        String[] names = new String[this.realPlayers.size() + this.server.getBotList().bots.size()]; // Leaves - fakeplayer support, and skip photographer
  
 -        for (int i = 0; i < this.players.size(); i++) {
--            strings[i] = this.players.get(i).getGameProfile().name();
+-            names[i] = this.players.get(i).getGameProfile().name();
 +        for (int i = 0; i < this.realPlayers.size(); i++) { // Leaves - only real players
-+            strings[i] = this.realPlayers.get(i).getGameProfile().name(); // Leaves - only real players
++            names[i] = this.realPlayers.get(i).getGameProfile().name(); // Leaves - only real players
          }
          // Leaves start - fakeplayer support
--        for (int i = this.players.size(); i < strings.length; ++i) {
--            strings[i] = this.server.getBotList().bots.get(i - this.players.size()).getGameProfile().getName();
-+        for (int i = this.realPlayers.size(); i < strings.length; ++i) { // Leaves - only real players
-+            strings[i] = this.server.getBotList().bots.get(i - this.realPlayers.size()).getGameProfile().name(); // Leaves - only real players
+-        for (int i = this.players.size(); i < names.length; ++i) {
+-            names[i] = this.server.getBotList().bots.get(i - this.players.size()).getGameProfile().getName();
++        for (int i = this.realPlayers.size(); i < names.length; ++i) { // Leaves - only real players
++            names[i] = this.server.getBotList().bots.get(i - this.realPlayers.size()).getGameProfile().getName(); // Leaves - only real players
          }
          // Leaves end - fakeplayer support
  
-@@ -901,7 +1064,7 @@ public abstract class PlayerList {
+@@ -888,7 +1050,7 @@ public abstract class PlayerList {
  
      // Paper start - whitelist verify event / login event
      public LoginResult canBypassFullServerLogin(final NameAndId nameAndId, final LoginResult currentResult) {
@@ -539,12 +556,15 @@ index ffc04a2e30b407df64bba4a887b14932c02c0caa..d554f228f3a5c645990d14660a680747
          final io.papermc.paper.event.player.PlayerServerFullCheckEvent fullCheckEvent = new io.papermc.paper.event.player.PlayerServerFullCheckEvent(
              new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId),
              io.papermc.paper.adventure.PaperAdventure.asAdventure(currentResult.message),
-@@ -984,7 +1147,7 @@ public abstract class PlayerList {
-         io.papermc.paper.util.MCUtil.ensureMain("Save Players" , () -> { // Paper - Ensure main
-         int numSaved = 0;
-         final long now = MinecraftServer.currentTick;
--        for (int i = 0; i < this.players.size(); i++) {
-+        for (int i = 0; i < this.realPlayers.size(); i++) {
-             final ServerPlayer player = this.players.get(i);
+@@ -978,7 +1140,7 @@ public abstract class PlayerList {
+         // Paper start - Incremental chunk and player saving
+             int numSaved = 0;
+             final long now = MinecraftServer.currentTick;
+-            for (final ServerPlayer player : this.players) {
++            for (final ServerPlayer player : this.realPlayers) { // Leaves - only real players
              if (interval == -1 || now - player.lastSave >= interval) {
                  this.save(player);
+                 if (interval != -1 && ++numSaved >= io.papermc.paper.configuration.GlobalConfiguration.get().playerAutoSave.maxPerTick()) {
+-- 
+2.53.0.windows.1
+
