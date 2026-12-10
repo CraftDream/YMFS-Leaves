@@ -13,6 +13,10 @@ public class LeavesAuthenticationService extends PaperServicesDiscoveryService {
         super(proxy, servicesKeySetEnabled, discoverySupplier);
     }
 
+    public static LeavesAuthenticationService create(final Proxy proxy) {
+        return new LeavesAuthenticationService(proxy, true, createDiscoverySupplier(proxy, determineEnvironment()));
+    }
+
     @Override
     public SessionService createMinecraftSessionService() {
         return new LeavesMinecraftSessionService(this.getServicesKeySet(), this.getProxy(), this);
