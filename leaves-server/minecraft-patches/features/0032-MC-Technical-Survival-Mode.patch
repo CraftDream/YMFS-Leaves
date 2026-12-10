@@ -1,41 +1,49 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Thu, 19 Jan 2023 23:38:50 +0800
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 13:18:29 +0800
 Subject: [PATCH] MC Technical Survival Mode
 
-Will automatically overwrite some configuration after startup
+---
+ net/minecraft/server/level/ServerPlayer.java                  | 2 +-
+ net/minecraft/world/entity/ai/behavior/AcquirePoi.java        | 2 +-
+ net/minecraft/world/entity/boss/enderdragon/EndCrystal.java   | 2 +-
+ net/minecraft/world/entity/item/PrimedTnt.java                | 2 +-
+ net/minecraft/world/level/NaturalSpawner.java                 | 2 +-
+ .../world/level/block/entity/BeehiveBlockEntity.java          | 2 +-
+ net/minecraft/world/level/block/entity/HopperBlockEntity.java | 4 ++--
+ 7 files changed, 8 insertions(+), 8 deletions(-)
 
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 59cd1c64037148e9db403360755663aeda43e729..e162ae0779ff613faf1def076fb2267408a9d414 100644
+index d4c9cbd..a116504 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -1755,7 +1755,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
-     public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
-         return (super.isInvulnerableTo(level, damageSource) // Paper - disable player cramming;
-             || this.isChangingDimension() && !damageSource.is(DamageTypes.ENDER_PEARL)
--            || !this.connection.hasClientLoaded()) || (!this.level().paperConfig().collisions.allowPlayerCrammingDamage && damageSource.is(DamageTypes.CRAMMING)); // Paper - disable player cramming;
-+            || !this.connection.hasClientLoaded()) || (!org.leavesmc.leaves.LeavesConfig.modify.mcTechnicalMode && !this.level().paperConfig().collisions.allowPlayerCrammingDamage && damageSource.is(DamageTypes.CRAMMING)); // Paper - disable player cramming; // Leaves - mc technical survival mode
+@@ -1824,7 +1824,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+     public boolean isInvulnerableTo(final ServerLevel level, final DamageSource source) {
+         // Paper start - disable player cramming
+         return (super.isInvulnerableTo(level, source) || this.isChangingDimension() && !source.is(DamageTypes.ENDER_PEARL) || !this.connection.hasClientLoaded())
+-            || (!this.level().paperConfig().collisions.allowPlayerCrammingDamage && source.is(DamageTypes.CRAMMING));
++            || (!org.leavesmc.leaves.LeavesConfig.modify.mcTechnicalMode && !this.level().paperConfig().collisions.allowPlayerCrammingDamage && source.is(DamageTypes.CRAMMING)); // Leaves - mc technical survival mode
+         // Paper end - disable player cramming
      }
  
-     @Override
 diff --git a/net/minecraft/world/entity/ai/behavior/AcquirePoi.java b/net/minecraft/world/entity/ai/behavior/AcquirePoi.java
-index 278addb7dbe4f57e99fb91ce1cd1bf3559e239a3..b7e790d05e2f15dc073f8ca55f17bd6fcaea9cf1 100644
+index 019a5cb..b2ff255 100644
 --- a/net/minecraft/world/entity/ai/behavior/AcquirePoi.java
 +++ b/net/minecraft/world/entity/ai/behavior/AcquirePoi.java
-@@ -69,7 +69,7 @@ public class AcquirePoi {
-                             return false;
-                         } else {
-                             mutableLong.setValue(time + 20L + level.getRandom().nextInt(20));
--                            if (level.paperConfig().entities.behavior.stuckEntityPoiRetryDelay.enabled() && mob.getNavigation().isStuck()) mutableLong.add(level.paperConfig().entities.behavior.stuckEntityPoiRetryDelay.intValue()); // Paper - Next stuck check delay config
-+                            if (!org.leavesmc.leaves.LeavesConfig.modify.mcTechnicalMode && level.paperConfig().entities.behavior.stuckEntityPoiRetryDelay.enabled() && mob.getNavigation().isStuck()) mutableLong.add(level.paperConfig().entities.behavior.stuckEntityPoiRetryDelay.intValue()); // Paper - Next stuck check delay config // Leaves - mc technical survival mode
-                             PoiManager poiManager = level.getPoiManager();
-                             map.long2ObjectEntrySet().removeIf(entry -> !entry.getValue().isStillValid(time));
-                             Predicate<BlockPos> predicate1 = pos -> {
+@@ -78,7 +78,7 @@ public class AcquirePoi {
+                         }
+ 
+                         nextScheduledStart.setValue(timestamp + 20L + random.nextInt(20));
+-                        if (level.paperConfig().entities.behavior.stuckEntityPoiRetryDelay.enabled() && body.getNavigation().isStuck()) nextScheduledStart.add(level.paperConfig().entities.behavior.stuckEntityPoiRetryDelay.intValue()); // Paper - Next stuck check delay config
++                        if (!org.leavesmc.leaves.LeavesConfig.modify.mcTechnicalMode && level.paperConfig().entities.behavior.stuckEntityPoiRetryDelay.enabled() && body.getNavigation().isStuck()) nextScheduledStart.add(level.paperConfig().entities.behavior.stuckEntityPoiRetryDelay.intValue()); // Paper - Next stuck check delay config // Leaves - mc technical survival mode
+                         PoiManager poiManager = level.getPoiManager();
+                         batchCache.long2ObjectEntrySet().removeIf(entry -> !entry.getValue().isStillValid(timestamp));
+                         Predicate<BlockPos> cacheTest = pos -> {
 diff --git a/net/minecraft/world/entity/boss/enderdragon/EndCrystal.java b/net/minecraft/world/entity/boss/enderdragon/EndCrystal.java
-index c095f42aa103b7874fb5d8dcece1b1484c2e2968..0b3f757a3de694589a070f6b02594aca06828043 100644
+index f846a21..3c667a6 100644
 --- a/net/minecraft/world/entity/boss/enderdragon/EndCrystal.java
 +++ b/net/minecraft/world/entity/boss/enderdragon/EndCrystal.java
-@@ -65,7 +65,7 @@ public class EndCrystal extends Entity {
+@@ -66,7 +66,7 @@ public class EndCrystal extends Entity {
          }
  
          // Paper start - Fix invulnerable end crystals
@@ -45,10 +53,10 @@ index c095f42aa103b7874fb5d8dcece1b1484c2e2968..0b3f757a3de694589a070f6b02594aca
                  || ((ServerLevel) this.level()).getDragonFight() == null
                  || ((ServerLevel) this.level()).getDragonFight().respawnStage == null
 diff --git a/net/minecraft/world/entity/item/PrimedTnt.java b/net/minecraft/world/entity/item/PrimedTnt.java
-index 910e7739aea98d6dfa603072acf5e9936dbb2c5e..9ceec84368cc24bc43b90a82150c9abf7db758e1 100644
+index d0961a7..82dd3a2 100644
 --- a/net/minecraft/world/entity/item/PrimedTnt.java
 +++ b/net/minecraft/world/entity/item/PrimedTnt.java
-@@ -99,7 +99,7 @@ public class PrimedTnt extends Entity implements TraceableEntity {
+@@ -105,7 +105,7 @@ public class PrimedTnt extends Entity implements TraceableEntity {
  
      @Override
      public void tick() {
@@ -58,10 +66,10 @@ index 910e7739aea98d6dfa603072acf5e9936dbb2c5e..9ceec84368cc24bc43b90a82150c9abf
          this.applyGravity();
          this.move(MoverType.SELF, this.getDeltaMovement());
 diff --git a/net/minecraft/world/level/NaturalSpawner.java b/net/minecraft/world/level/NaturalSpawner.java
-index 4e5078495037078922ab6350a500acdabe177ca5..05686d5b79412fdd2934fb16936f1f3b1c7d50c1 100644
+index 06c63a3..f2f12a2 100644
 --- a/net/minecraft/world/level/NaturalSpawner.java
 +++ b/net/minecraft/world/level/NaturalSpawner.java
-@@ -85,7 +85,7 @@ public final class NaturalSpawner {
+@@ -89,7 +89,7 @@ public final class NaturalSpawner {
                  MobCategory category = entity.getType().getCategory();
                  if (category != MobCategory.MISC) {
                      // Paper start - Only count natural spawns
@@ -71,23 +79,23 @@ index 4e5078495037078922ab6350a500acdabe177ca5..05686d5b79412fdd2934fb16936f1f3b
                              entity.spawnReason == org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CHUNK_GEN)) {
                          continue;
 diff --git a/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java b/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
-index 17096a9ba33ecaddb50bfe2bccb505d0f0110e7e..86e4cf0631e809615c8d975c0f411be5897ce76f 100644
+index bcb8884..fe1364f 100644
 --- a/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
-@@ -345,7 +345,7 @@ public class BeehiveBlockEntity extends BlockEntity {
+@@ -326,7 +326,7 @@ public class BeehiveBlockEntity extends BlockEntity {
                      // Leaves end - pca
                  }
                  // Paper start - Fix bees aging inside; use exitTickCounter to keep actual bee life
 -                else if (level.paperConfig().entities.behavior.cooldownFailedBeehiveReleases) {
 +                else if (!org.leavesmc.leaves.LeavesConfig.modify.mcTechnicalMode && level.paperConfig().entities.behavior.cooldownFailedBeehiveReleases) { // Leaves - mc technical survival mode
-                     beeData.exitTickCounter = beeData.occupant.minTicksInHive / 2;
+                     data.exitTickCounter = data.occupant.minTicksInHive / 2;
                  }
                  // Paper end - Fix bees aging inside; use exitTickCounter to keep actual bee life
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index 59a92e77244f45a58f61919519fc57f6c0bed8ee..cb6a11673d19266925c87b0254a7f66d8e4fb7ca 100644
+index 5b0190f..2dca65f 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-@@ -276,7 +276,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -278,7 +278,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
                  origItemStack.setCount(originalItemCount);
              }
          }
@@ -96,12 +104,15 @@ index 59a92e77244f45a58f61919519fc57f6c0bed8ee..cb6a11673d19266925c87b0254a7f66d
              hopper.setCooldown(level.spigotConfig.hopperTransfer);
          }
          return false;
-@@ -317,7 +317,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -324,7 +324,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
          }
-         origItemStack.setCount(originalItemCount);
+         updatedContainer.setChanged();
  
 -        if (level.paperConfig().hopper.cooldownWhenFull) {
 +        if (level.paperConfig().hopper.cooldownWhenFull && !org.leavesmc.leaves.LeavesConfig.modify.mcTechnicalMode) { // Leaves - mc technical survival mode
              applyCooldown(hopper);
          }
  
+-- 
+2.53.0.windows.1
+
