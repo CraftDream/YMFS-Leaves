@@ -1,22 +1,26 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Mon, 3 Feb 2025 15:36:21 +0800
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 13:19:38 +0800
 Subject: [PATCH] Return nether portal fix
 
-Part of this patch is powered by NetherPortalFix(https://github.com/TwelveIterationMods/NetherPortalFix)
+---
+ net/minecraft/world/entity/Entity.java              | 12 ++++++++++++
+ net/minecraft/world/entity/LivingEntity.java        |  2 +-
+ .../world/level/block/NetherPortalBlock.java        | 13 ++++++++++++-
+ 3 files changed, 25 insertions(+), 2 deletions(-)
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 47851ec2ee99aa7f42fa1baee0fab36dee3f6e7b..7de3eb2ebedb9413e89184a368fa93f64fbe7e30 100644
+index ae88e5b..4e207ae 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -3503,6 +3503,18 @@ public abstract class Entity implements SyncedDataHolder, DebugValueSource, Name
-                         if (serverLevel.isAllowedToEnterPortal(level) && (level.dimension() == serverLevel.dimension() || this.canTeleport(serverLevel, level))
-                             )
-                          {
+@@ -3702,6 +3702,18 @@ public abstract class Entity
+     public void teleportToPortalDestination(final ServerLevel level, final TeleportTransition teleportTransition) {
+         ServerLevel newLevel = teleportTransition.newLevel();
+         if (level.isAllowedToEnterPortal(newLevel) && (newLevel.dimension() == level.dimension() || this.canTeleport(level, newLevel))) {
 +                             // Leaves start - nether portal fix
 +                             if (org.leavesmc.leaves.LeavesConfig.modify.netherPortalFix && this instanceof ServerPlayer player) {
-+                                 final ResourceKey<Level> fromDim = player.level().dimension();
-+                                 final ResourceKey<Level> toDim = level.dimension();
++                                 final ResourceKey<Level> fromDim = level.dimension();
++                                 final ResourceKey<Level> toDim = newLevel.dimension();
 +                                 if ((fromDim == Level.OVERWORLD && toDim == Level.NETHER) || (fromDim == Level.NETHER && toDim == Level.OVERWORLD)) {
 +                                     BlockPos fromPortal = org.leavesmc.leaves.util.ReturnPortalManager.findPortalAt(player, fromDim, player.lastPos);
 +                                     if (fromPortal != null) {
@@ -25,43 +29,46 @@ index 47851ec2ee99aa7f42fa1baee0fab36dee3f6e7b..7de3eb2ebedb9413e89184a368fa93f6
 +                                 }
 +                             }
 +                             // Leaves end - nether portal fix
-                             this.teleport(portalDestination);
-                         }
-                     }
+             this.teleport(teleportTransition);
+         }
+     }
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index 86d57bda6fb5e3819621f9123d32db4a8a3be2a4..9389e3568baf689e6a81bdc6ee7af29254ae191f 100644
+index acb9dac..5fc87ce 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -262,7 +262,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -276,7 +276,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
      public int useItemRemaining;
      protected int fallFlyTicks;
      private long lastKineticHitFeedbackTime = -2147483648L;
 -    private BlockPos lastPos;
 +    public BlockPos lastPos; // Leaves - private -> public
      private Optional<BlockPos> lastClimbablePos = Optional.empty();
-     private @Nullable DamageSource lastDamageSource;
+     protected @Nullable DamageSource lastDamageSource; // Paper - Backport MC-311924 fix
      private long lastDamageStamp;
 diff --git a/net/minecraft/world/level/block/NetherPortalBlock.java b/net/minecraft/world/level/block/NetherPortalBlock.java
-index 653b72855197733b33e310b0ccd4fbf04e22e95f..2688d5b86a77e1552e6322e7b80a0217a441afd4 100644
+index 28ab25a..67a069b 100644
 --- a/net/minecraft/world/level/block/NetherPortalBlock.java
 +++ b/net/minecraft/world/level/block/NetherPortalBlock.java
-@@ -176,7 +176,18 @@ public class NetherPortalBlock extends Block implements Portal {
-     private @Nullable TeleportTransition getExitPortal(
-         ServerLevel level, Entity entity, BlockPos pos, BlockPos exitPos, WorldBorder worldBorder, org.bukkit.craftbukkit.event.PortalEventResult result // CraftBukkit
+@@ -183,7 +183,18 @@ public class NetherPortalBlock extends Block implements Portal {
+         final WorldBorder worldBorder
+         , org.bukkit.craftbukkit.event.PortalEventResult result // CraftBukkit
      ) {
--        Optional<BlockPos> optional = level.getPortalForcer().findClosestPortalPosition(exitPos, worldBorder, result.searchRadius()); // CraftBukkit
+-        Optional<BlockPos> exitPortalPos = newLevel.getPortalForcer().findClosestPortalPosition(approximateExitPos, worldBorder, result.searchRadius()); // CraftBukkit
 +        // Leaves start - fix return portal
-+        Optional<BlockPos> optional = Optional.empty();
++        Optional<BlockPos> exitPortalPos = Optional.empty();
 +        if (org.leavesmc.leaves.LeavesConfig.modify.netherPortalFix && entity instanceof net.minecraft.server.level.ServerPlayer player) {
 +            org.leavesmc.leaves.util.ReturnPortalManager.ReturnPortal portal = org.leavesmc.leaves.util.ReturnPortalManager.findReturnPortal(player, entity.level().dimension(), entity.blockPosition());
-+            if (portal != null && level.getBlockState(portal.pos()).is(Blocks.NETHER_PORTAL)) {
-+                optional = Optional.of(portal.pos());
++            if (portal != null && newLevel.getBlockState(portal.pos()).is(Blocks.NETHER_PORTAL)) {
++                exitPortalPos = Optional.of(portal.pos());
 +            }
 +        }
-+        if (optional.isEmpty()) {
-+            optional = level.getPortalForcer().findClosestPortalPosition(exitPos, worldBorder, result.searchRadius()); // CraftBukkit
++        if (exitPortalPos.isEmpty()) {
++            exitPortalPos = newLevel.getPortalForcer().findClosestPortalPosition(approximateExitPos, worldBorder, result.searchRadius()); // CraftBukkit
 +        }
 +        // Leaves end - fix return portal
-         BlockUtil.FoundRectangle largestRectangleAround;
-         TeleportTransition.PostTeleportTransition postTeleportTransition;
-         if (optional.isPresent()) {
+         BlockUtil.FoundRectangle exitPortal;
+         TeleportTransition.PostTeleportTransition post;
+         if (exitPortalPos.isPresent()) {
+-- 
+2.53.0.windows.1
+
