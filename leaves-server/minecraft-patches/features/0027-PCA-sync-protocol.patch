@@ -1,17 +1,30 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Mon, 3 Feb 2025 13:17:03 +0800
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 13:15:06 +0800
 Subject: [PATCH] PCA sync protocol
 
-This patch is Powered by plusls-carpet-addition(https://github.com/plusls/plusls-carpet-addition)
+---
+ .../world/entity/animal/equine/AbstractHorse.java |  7 +++++++
+ .../entity/npc/villager/AbstractVillager.java     |  9 +++++++++
+ .../minecart/AbstractMinecartContainer.java       |  5 +++++
+ .../block/entity/AbstractFurnaceBlockEntity.java  |  9 +++++++++
+ .../level/block/entity/BarrelBlockEntity.java     | 10 ++++++++++
+ .../level/block/entity/BeehiveBlockEntity.java    | 15 +++++++++++++++
+ .../block/entity/BrewingStandBlockEntity.java     |  9 +++++++++
+ .../level/block/entity/ChestBlockEntity.java      |  9 +++++++++
+ .../level/block/entity/ComparatorBlockEntity.java | 10 ++++++++++
+ .../level/block/entity/DispenserBlockEntity.java  |  9 +++++++++
+ .../level/block/entity/HopperBlockEntity.java     | 15 +++++++++++++++
+ .../level/block/entity/ShulkerBoxBlockEntity.java |  9 +++++++++
+ 12 files changed, 116 insertions(+)
 
 diff --git a/net/minecraft/world/entity/animal/equine/AbstractHorse.java b/net/minecraft/world/entity/animal/equine/AbstractHorse.java
-index e837c63631c637238b9fe0ba05984af5e0d2b833..9faecf72b8622b57e99c71abcae19c2c38488a1c 100644
+index cb52699..2b37e73 100644
 --- a/net/minecraft/world/entity/animal/equine/AbstractHorse.java
 +++ b/net/minecraft/world/entity/animal/equine/AbstractHorse.java
-@@ -301,6 +301,13 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
+@@ -301,6 +301,13 @@ public abstract class AbstractHorse extends Animal implements PlayerRideableJump
      public void createInventory() {
-         SimpleContainer simpleContainer = this.inventory;
+         SimpleContainer old = this.inventory;
          this.inventory = new SimpleContainer(this.getInventorySize(), (org.bukkit.entity.AbstractHorse) this.getBukkitEntity()); // CraftBukkit
 +        // Leaves start - pca
 +        this.inventory.addListener(inv -> {
@@ -20,17 +33,17 @@ index e837c63631c637238b9fe0ba05984af5e0d2b833..9faecf72b8622b57e99c71abcae19c2c
 +            }
 +        });
 +        // Leaves end - pca
-         if (simpleContainer != null) {
-             int min = Math.min(simpleContainer.getContainerSize(), this.inventory.getContainerSize());
+         if (old != null) {
+             int max = Math.min(old.getContainerSize(), this.inventory.getContainerSize());
  
 diff --git a/net/minecraft/world/entity/npc/villager/AbstractVillager.java b/net/minecraft/world/entity/npc/villager/AbstractVillager.java
-index fa8f1ea38192f9ad0a961a53399f295d83af7721..e6b79e6877b31253c065864e38b1ed62be0b0efb 100644
+index 5d742dc..520330f 100644
 --- a/net/minecraft/world/entity/npc/villager/AbstractVillager.java
 +++ b/net/minecraft/world/entity/npc/villager/AbstractVillager.java
-@@ -49,6 +49,15 @@ public abstract class AbstractVillager extends AgeableMob implements InventoryCa
+@@ -63,6 +63,15 @@ public abstract class AbstractVillager extends AgeableMob implements Npc, Mercha
          super(type, level);
-         this.setPathfindingMalus(PathType.DANGER_FIRE, 16.0F);
-         this.setPathfindingMalus(PathType.DAMAGE_FIRE, -1.0F);
+         this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 16.0F);
+         this.setPathfindingMalus(PathType.FIRE, -1.0F);
 +        // Leaves start - pca
 +        if (!this.level().isClientSide()) {
 +            this.inventory.addListener(inventory -> {
@@ -44,10 +57,10 @@ index fa8f1ea38192f9ad0a961a53399f295d83af7721..e6b79e6877b31253c065864e38b1ed62
  
      @Override
 diff --git a/net/minecraft/world/entity/vehicle/minecart/AbstractMinecartContainer.java b/net/minecraft/world/entity/vehicle/minecart/AbstractMinecartContainer.java
-index 79541b56a07d10de450f63945d0849a7f320da6c..da1cfc043e261e7ed7bc85fa1e5e7ee2e2078630 100644
+index d365111..ca8d934 100644
 --- a/net/minecraft/world/entity/vehicle/minecart/AbstractMinecartContainer.java
 +++ b/net/minecraft/world/entity/vehicle/minecart/AbstractMinecartContainer.java
-@@ -65,6 +65,11 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
+@@ -66,6 +66,11 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
  
      @Override
      public void setChanged() {
@@ -60,13 +73,13 @@ index 79541b56a07d10de450f63945d0849a7f320da6c..da1cfc043e261e7ed7bc85fa1e5e7ee2
  
      @Override
 diff --git a/net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java b/net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
-index c8bfa1eeb847d6d9972d2f6625cc1f60063713d4..580741eb999662726bb9a11022600b78e44417ea 100644
+index f72a3c3..43fcf4a 100644
 --- a/net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
-@@ -430,6 +430,16 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
+@@ -539,4 +539,13 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
+             this.getRecipesToAwardAndPopExperience(serverLevel, Vec3.atCenterOf(pos));
          }
      }
- 
 +    // Leaves start - pca
 +    @Override
 +    public void setChanged() {
@@ -76,15 +89,12 @@ index c8bfa1eeb847d6d9972d2f6625cc1f60063713d4..580741eb999662726bb9a11022600b78
 +        }
 +    }
 +    // Leaves end - pca
-+
-     @Override
-     public void setRecipeUsed(@Nullable RecipeHolder<?> recipe) {
-         if (recipe != null) {
+ }
 diff --git a/net/minecraft/world/level/block/entity/BarrelBlockEntity.java b/net/minecraft/world/level/block/entity/BarrelBlockEntity.java
-index 75c09a2079c89f9346391abdd01ef8790b9cbb13..6741fe3abc4396236dc0ca31074e36d66e42c39a 100644
+index 5ddfc7c..4f63d5a 100644
 --- a/net/minecraft/world/level/block/entity/BarrelBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BarrelBlockEntity.java
-@@ -124,6 +124,16 @@ public class BarrelBlockEntity extends RandomizableContainerBlockEntity {
+@@ -130,6 +130,16 @@ public class BarrelBlockEntity extends RandomizableContainerBlockEntity {
          this.items = items;
      }
  
@@ -102,22 +112,10 @@ index 75c09a2079c89f9346391abdd01ef8790b9cbb13..6741fe3abc4396236dc0ca31074e36d6
      protected Component getDefaultName() {
          return DEFAULT_NAME;
 diff --git a/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java b/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
-index c989b7d52e16d93e65afb0f921d514c68b814921..17096a9ba33ecaddb50bfe2bccb505d0f0110e7e 100644
+index c91631e..bcb8884 100644
 --- a/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
-@@ -150,6 +150,11 @@ public class BeehiveBlockEntity extends BlockEntity {
-             super.setChanged();
-         }
- 
-+        // Leaves start - pca
-+        if (org.leavesmc.leaves.LeavesConfig.protocol.pca.enable) {
-+            org.leavesmc.leaves.protocol.PcaSyncProtocol.syncBlockEntityToClient(this);
-+        }
-+        // Leaves end - pca
-         return list;
-     }
- 
-@@ -207,6 +212,11 @@ public class BeehiveBlockEntity extends BlockEntity {
+@@ -196,6 +196,11 @@ public class BeehiveBlockEntity extends BlockEntity {
                  this.level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, GameEvent.Context.of(bee, this.getBlockState()));
              }
  
@@ -129,9 +127,9 @@ index c989b7d52e16d93e65afb0f921d514c68b814921..17096a9ba33ecaddb50bfe2bccb505d0
              bee.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.ENTER_BLOCK); // CraftBukkit - add Bukkit remove cause
              super.setChanged();
          }
-@@ -328,6 +338,11 @@ public class BeehiveBlockEntity extends BlockEntity {
-                 if (releaseOccupant(level, pos, state, beeData.toOccupant(), null, beeReleaseStatus, savedFlowerPos)) {
-                     flag = true;
+@@ -314,6 +319,11 @@ public class BeehiveBlockEntity extends BlockEntity {
+                 if (releaseOccupant(level, pos, state, data.toOccupant(), null, releaseStatus, savedFlowerPos)) {
+                     changed = true;
                      iterator.remove();
 +                    // Leaves start - pca
 +                    if (org.leavesmc.leaves.LeavesConfig.protocol.pca.enable) {
@@ -141,7 +139,7 @@ index c989b7d52e16d93e65afb0f921d514c68b814921..17096a9ba33ecaddb50bfe2bccb505d0
                  }
                  // Paper start - Fix bees aging inside; use exitTickCounter to keep actual bee life
                  else if (level.paperConfig().entities.behavior.cooldownFailedBeehiveReleases) {
-@@ -359,6 +374,11 @@ public class BeehiveBlockEntity extends BlockEntity {
+@@ -345,6 +355,11 @@ public class BeehiveBlockEntity extends BlockEntity {
          input.read("bees", BeehiveBlockEntity.Occupant.LIST_CODEC).orElse(List.of()).forEach(this::storeBee);
          this.savedFlowerPos = input.read("flower_pos", BlockPos.CODEC).orElse(null);
          this.maxBees = input.getIntOr("Bukkit.MaxEntities", MAX_OCCUPANTS); // Paper - persist max bukkit occupants
@@ -154,14 +152,13 @@ index c989b7d52e16d93e65afb0f921d514c68b814921..17096a9ba33ecaddb50bfe2bccb505d0
  
      @Override
 diff --git a/net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java b/net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java
-index 74577d6523db1cce6413317c016887f2a7bb9977..5c51ecca91cfbe86bf815f7c3a1d26a23381a7da 100644
+index bc59b6e..5c6f586 100644
 --- a/net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java
-@@ -334,4 +334,14 @@ public class BrewingStandBlockEntity extends BaseContainerBlockEntity implements
-     protected AbstractContainerMenu createMenu(int id, Inventory player) {
-         return new BrewingStandMenu(id, player, this, this.dataAccess);
+@@ -398,4 +398,13 @@ public class BrewingStandBlockEntity extends BaseContainerBlockEntity implements
+     protected AbstractContainerMenu createMenu(final int containerId, final Inventory inventory) {
+         return new BrewingStandMenu(containerId, inventory, this, this.dataAccess);
      }
-+
 +    // Leaves start - pca
 +    @Override
 +    public void setChanged() {
@@ -173,13 +170,13 @@ index 74577d6523db1cce6413317c016887f2a7bb9977..5c51ecca91cfbe86bf815f7c3a1d26a2
 +    // Leaves end - pca
  }
 diff --git a/net/minecraft/world/level/block/entity/ChestBlockEntity.java b/net/minecraft/world/level/block/entity/ChestBlockEntity.java
-index 6b1299c20573ca009f6bffce829a4a593f548fce..5b209de34bd425bf6c209a5317603f1c6d7280bf 100644
+index fcf53c9..221ddf1 100644
 --- a/net/minecraft/world/level/block/entity/ChestBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/ChestBlockEntity.java
-@@ -214,6 +214,16 @@ public class ChestBlockEntity extends RandomizableContainerBlockEntity implement
-         otherChest.setItems(items);
+@@ -235,4 +235,13 @@ public class ChestBlockEntity extends RandomizableContainerBlockEntity implement
+         Block block = blockState.getBlock();
+         level.blockEvent(pos, block, EVENT_SET_OPEN_COUNT, current);
      }
- 
 +    // Leaves start - pca
 +    @Override
 +    public void setChanged() {
@@ -189,12 +186,9 @@ index 6b1299c20573ca009f6bffce829a4a593f548fce..5b209de34bd425bf6c209a5317603f1c
 +        }
 +    }
 +    // Leaves end - pca
-+
-     @Override
-     protected AbstractContainerMenu createMenu(int id, Inventory player) {
-         return ChestMenu.threeRows(id, player, this);
+ }
 diff --git a/net/minecraft/world/level/block/entity/ComparatorBlockEntity.java b/net/minecraft/world/level/block/entity/ComparatorBlockEntity.java
-index 6b5179ae4269829b1e356840c9a8c33153334c32..b78ee57634471bc6e5308fb30c8f974fdce516de 100644
+index fea412b..1c03453 100644
 --- a/net/minecraft/world/level/block/entity/ComparatorBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/ComparatorBlockEntity.java
 @@ -25,6 +25,16 @@ public class ComparatorBlockEntity extends BlockEntity {
@@ -215,13 +209,13 @@ index 6b5179ae4269829b1e356840c9a8c33153334c32..b78ee57634471bc6e5308fb30c8f974f
          return this.output;
      }
 diff --git a/net/minecraft/world/level/block/entity/DispenserBlockEntity.java b/net/minecraft/world/level/block/entity/DispenserBlockEntity.java
-index b4a155cc914092dad83977df714fbbc033c69d19..2fbfe925c81126cb99a4330a232d7d1b1f035973 100644
+index 736f5fd..c691272 100644
 --- a/net/minecraft/world/level/block/entity/DispenserBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/DispenserBlockEntity.java
-@@ -105,6 +105,16 @@ public class DispenserBlockEntity extends RandomizableContainerBlockEntity {
-         return stack;
+@@ -141,4 +141,13 @@ public class DispenserBlockEntity extends RandomizableContainerBlockEntity {
+     protected AbstractContainerMenu createMenu(final int containerId, final Inventory inventory) {
+         return new DispenserMenu(containerId, inventory, this);
      }
- 
 +    // Leaves start - pca
 +    @Override
 +    public void setChanged() {
@@ -231,12 +225,9 @@ index b4a155cc914092dad83977df714fbbc033c69d19..2fbfe925c81126cb99a4330a232d7d1b
 +        }
 +    }
 +    // Leaves end - pca
-+
-     @Override
-     protected Component getDefaultName() {
-         return DEFAULT_NAME;
+ }
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index 12f8105d6b12c5d63cb6e5e79435c7fd22655475..59a92e77244f45a58f61919519fc57f6c0bed8ee 100644
+index 803e36f..5b0190f 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 @@ -123,6 +123,16 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
@@ -256,26 +247,26 @@ index 12f8105d6b12c5d63cb6e5e79435c7fd22655475..59a92e77244f45a58f61919519fc57f6
      @Override
      protected Component getDefaultName() {
          return DEFAULT_NAME;
-@@ -199,6 +209,11 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
-                 if (flag) {
-                     blockEntity.setCooldown(level.spigotConfig.hopperTransfer); // Spigot
-                     setChanged(level, pos, state);
+@@ -200,6 +210,11 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+             if (changed) {
+                 entity.setCooldown(level.spigotConfig.hopperTransfer); // Spigot
+                 setChanged(level, pos, state);
 +                    // Leaves start - pca
 +                    if (org.leavesmc.leaves.LeavesConfig.protocol.pca.enable) {
 +                        org.leavesmc.leaves.protocol.PcaSyncProtocol.syncBlockEntityToClient(blockEntity);
 +                    }
 +                    // Leaves end - pca
-                     return true;
-                 }
+                 return true;
              }
+         }
 diff --git a/net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity.java b/net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity.java
-index 61b99c895c0e248f0e7c4c634644dcff54a964d9..fa11a17186e590cdc7b7902b91db701592a2f6b7 100644
+index 0723a7b..21fbde6 100644
 --- a/net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity.java
-@@ -267,6 +267,16 @@ public class ShulkerBoxBlockEntity extends RandomizableContainerBlockEntity impl
-         this.itemStacks = items;
+@@ -309,4 +309,13 @@ public class ShulkerBoxBlockEntity extends RandomizableContainerBlockEntity impl
+         OPENED,
+         CLOSING;
      }
- 
 +    // Leaves start - pca
 +    @Override
 +    public void setChanged() {
@@ -285,7 +276,7 @@ index 61b99c895c0e248f0e7c4c634644dcff54a964d9..fa11a17186e590cdc7b7902b91db7015
 +        }
 +    }
 +    // Leaves end - pca
-+
-     @Override
-     public int[] getSlotsForFace(Direction side) {
-         return SLOTS;
+ }
+-- 
+2.53.0.windows.1
+
