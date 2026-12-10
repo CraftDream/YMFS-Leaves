@@ -1,48 +1,65 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Wed, 14 Dec 2022 14:47:06 +0800
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 14:13:10 +0800
 Subject: [PATCH] Item overstack util
 
-Part of this patch is Powered by fabric-carpet(https://github.com/gnembon/fabric-carpet) and plusls-carpet-addition(https://github.com/plusls/plusls-carpet-addition)
+---
+ .../commands/arguments/item/ItemInput.java    |  6 +++--
+ .../server/commands/GiveCommand.java          |  2 +-
+ .../network/ServerGamePacketListenerImpl.java |  8 +++---
+ net/minecraft/world/Container.java            |  6 +++++
+ net/minecraft/world/SimpleContainer.java      |  4 +--
+ .../world/entity/item/ItemEntity.java         |  7 ++++-
+ .../world/entity/npc/InventoryCarrier.java    | 12 ++++++++-
+ .../world/entity/player/Inventory.java        | 14 +++++-----
+ .../entity/player/StackedItemContents.java    |  2 +-
+ .../world/entity/vehicle/ContainerEntity.java |  2 +-
+ .../inventory/AbstractContainerMenu.java      | 26 ++++++++++++-------
+ .../world/inventory/MerchantContainer.java    |  2 +-
+ net/minecraft/world/inventory/Slot.java       |  4 +--
+ net/minecraft/world/item/ItemStack.java       | 18 ++++++++-----
+ .../world/level/block/CrafterBlock.java       |  2 +-
+ .../entity/AbstractFurnaceBlockEntity.java    |  2 +-
+ .../entity/BaseContainerBlockEntity.java      |  2 +-
+ .../level/block/entity/HopperBlockEntity.java | 21 +++++++++++----
+ 18 files changed, 95 insertions(+), 45 deletions(-)
 
 diff --git a/net/minecraft/commands/arguments/item/ItemInput.java b/net/minecraft/commands/arguments/item/ItemInput.java
-index 8e08cb90dc94171a8da7126fe18c46eaa49a58f2..a7804a0d099c79c81eb45eb20402a001d8734529 100644
+index 0dce216..7cf4653 100644
 --- a/net/minecraft/commands/arguments/item/ItemInput.java
 +++ b/net/minecraft/commands/arguments/item/ItemInput.java
-@@ -39,11 +39,13 @@ public class ItemInput {
-     public ItemStack createItemStack(int count, boolean allowOversizedStacks) throws CommandSyntaxException {
-         ItemStack itemStack = new ItemStack(this.item, count);
-         itemStack.applyComponents(this.components);
--        if (allowOversizedStacks && count > itemStack.getMaxStackSize()) {
--            throw ERROR_STACK_TOO_BIG.create(this.getItemName(), itemStack.getMaxStackSize());
+@@ -20,9 +20,11 @@ public record ItemInput(Holder<Item> item, DataComponentPatch components) {
+ 
+     public ItemStack createItemStack(final int count) throws CommandSyntaxException {
+         ItemStack result = new ItemStack(this.item, count, this.components);
+-        if (count > result.getMaxStackSize()) {
+-            throw ERROR_STACK_TOO_BIG.create(this.item.getRegisteredName(), result.getMaxStackSize());
 +        // Leaves start - item over-stack util
-+        if (allowOversizedStacks && count > org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack)) {
-+            throw ERROR_STACK_TOO_BIG.create(this.getItemName(), org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack));
-         } else {
-             return itemStack;
++        if (count > org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(result)) {
++            throw ERROR_STACK_TOO_BIG.create(this.item.getRegisteredName(), org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(result));
          }
 +        // Leaves end - item over-stack util
-     }
  
-     public String serialize(HolderLookup.Provider levelRegistry) {
+         DataResult<ItemStack> validationResult = ItemStack.validateStrict(result);
+         return validationResult.getOrThrow(ERROR_MALFORMED_ITEM::create);
 diff --git a/net/minecraft/server/commands/GiveCommand.java b/net/minecraft/server/commands/GiveCommand.java
-index 0fc63717af24ca37497db8ea5a2395548d9d8491..21c85da896e0896eb0f8a7a6a5570ece368168a2 100644
+index a1eb08f..9289f50 100644
 --- a/net/minecraft/server/commands/GiveCommand.java
 +++ b/net/minecraft/server/commands/GiveCommand.java
-@@ -54,7 +54,7 @@ public class GiveCommand {
- 
-     private static int giveItem(CommandSourceStack source, ItemInput item, Collection<ServerPlayer> targets, int count) throws CommandSyntaxException {
-         ItemStack itemStack = item.createItemStack(1, false);
--        int maxStackSize = itemStack.getMaxStackSize();
-+        int maxStackSize = org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack); // Leaves - item over-stack util
-         int i = maxStackSize * 100;
-         if (count > i) {
-             source.sendFailure(Component.translatable("commands.give.failed.toomanyitems", i, itemStack.getDisplayName()));
+@@ -60,7 +60,7 @@ public class GiveCommand {
+     private static int giveItem(final CommandSourceStack source, final ItemInput input, final Collection<ServerPlayer> players, final int count) throws CommandSyntaxException {
+         CommandResponseTracker<ServerPlayer> tracker = CommandResponseTracker.create();
+         ItemStack prototypeItemStack = input.createItemStack(1);
+-        int maxStackSize = prototypeItemStack.getMaxStackSize();
++        int maxStackSize = org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(prototypeItemStack); // Leaves - item over-stack util
+         int maxAllowedCount = maxStackSize * 100;
+         if (count > maxAllowedCount) {
+             throw TOO_MANY_ITEMS.create(maxAllowedCount, prototypeItemStack.getDisplayName());
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index e158d614abed8d16e80192c0c9abd8537c92b9dc..41642a09940b7805dcd456b52f26922692eee4c4 100644
+index f0de091..32fbe5f 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-@@ -3070,7 +3070,7 @@ public class ServerGamePacketListenerImpl
+@@ -3198,7 +3198,7 @@ public class ServerGamePacketListenerImpl
                                              } else if (slot.mayPlace(cursor)) {
                                                  if (ItemStack.isSameItemSameComponents(clickedItem, cursor)) {
                                                      int toPlace = packet.buttonNum() == 0 ? cursor.getCount() : 1;
@@ -51,7 +68,7 @@ index e158d614abed8d16e80192c0c9abd8537c92b9dc..41642a09940b7805dcd456b52f269226
                                                      toPlace = Math.min(toPlace, slot.container.getMaxStackSize() - clickedItem.getCount());
                                                      if (toPlace == 1) {
                                                          action = InventoryAction.PLACE_ONE;
-@@ -3106,7 +3106,7 @@ public class ServerGamePacketListenerImpl
+@@ -3234,7 +3234,7 @@ public class ServerGamePacketListenerImpl
                                                  }
                                              } else if (ItemStack.isSameItemSameComponents(cursor, clickedItem)) {
                                                  if (clickedItem.getCount() >= 0) {
@@ -60,7 +77,7 @@ index e158d614abed8d16e80192c0c9abd8537c92b9dc..41642a09940b7805dcd456b52f269226
                                                          // As of 1.5, this is result slots only
                                                          action = InventoryAction.PICKUP_ALL;
                                                      }
-@@ -3323,6 +3323,7 @@ public class ServerGamePacketListenerImpl
+@@ -3451,6 +3451,7 @@ public class ServerGamePacketListenerImpl
                          this.player.containerMenu.broadcastFullState();
                      } else {
                          this.player.containerMenu.broadcastChanges();
@@ -68,34 +85,34 @@ index e158d614abed8d16e80192c0c9abd8537c92b9dc..41642a09940b7805dcd456b52f269226
                      }
                      if (packet.buttonNum() == Inventory.SLOT_OFFHAND && this.player.containerMenu != this.player.inventoryMenu) this.player.containerSynchronizer.sendOffHandSlotChange(); // Paper - update offhand data when the player is clicking in an inventory not their own as the sychronizer does not include offhand slots
                      if (io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.updateEquipmentOnPlayerActions) this.player.detectEquipmentUpdates(); // Paper - Force update attributes.
-@@ -3434,7 +3435,7 @@ public class ServerGamePacketListenerImpl
+@@ -3562,7 +3563,7 @@ public class ServerGamePacketListenerImpl
              }
  
-             boolean flag1 = packet.slotNum() >= 1 && packet.slotNum() <= 45;
--            boolean flag2 = itemStack.isEmpty() || itemStack.getCount() <= itemStack.getMaxStackSize();
-+            boolean flag2 = itemStack.isEmpty() || itemStack.getCount() <= org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack); // Leaves - item over-stack util
-             if (flag || (flag1 && !ItemStack.matches(this.player.inventoryMenu.getSlot(packet.slotNum()).getItem(), packet.itemStack()))) { // Insist on valid slot
+             boolean validSlot = packet.slotNum() >= 1 && packet.slotNum() <= 45;
+-            boolean validData = itemStack.isEmpty() || itemStack.getCount() <= itemStack.getMaxStackSize();
++            boolean validData = itemStack.isEmpty() || itemStack.getCount() <= org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack); // Leaves - item over-stack util
+             if (drop || (validSlot && !ItemStack.matches(this.player.inventoryMenu.getSlot(packet.slotNum()).getItem(), packet.itemStack()))) { // Insist on valid slot
                  // CraftBukkit start - Call click event
                  org.bukkit.inventory.InventoryView inventory = this.player.inventoryMenu.getBukkitView();
-@@ -3476,6 +3477,7 @@ public class ServerGamePacketListenerImpl
+@@ -3604,6 +3605,7 @@ public class ServerGamePacketListenerImpl
                  this.player.inventoryMenu.getSlot(packet.slotNum()).setByPlayer(itemStack);
                  this.player.inventoryMenu.setRemoteSlot(packet.slotNum(), itemStack);
                  this.player.inventoryMenu.broadcastChanges();
 +                if (org.leavesmc.leaves.util.ItemOverstackUtils.hasOverstackingItem()) this.player.containerMenu.sendSingleSlot(packet.slotNum(), itemStack); // Leaves - item over-stack util - force send carried item
                  if (io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.updateEquipmentOnPlayerActions) this.player.detectEquipmentUpdates(); // Paper - Force update attributes.
-             } else if (flag && flag2) {
+             } else if (drop && validData) {
                  if (this.dropSpamThrottler.isUnderThreshold()) {
 diff --git a/net/minecraft/world/Container.java b/net/minecraft/world/Container.java
-index 6489b47810b0431c350098d574469bbe0adcd726..61646fe4b3476017a175a5d30fde53f13538ad9e 100644
+index 6e08d50..8ef3083 100644
 --- a/net/minecraft/world/Container.java
 +++ b/net/minecraft/world/Container.java
-@@ -37,6 +37,12 @@ public interface Container extends Clearable, SlotProvider, Iterable<ItemStack>
-         return Math.min(this.getMaxStackSize(), stack.getMaxStackSize());
+@@ -37,6 +37,12 @@ public interface Container extends Clearable, Iterable<ItemStack>, SlotProvider
+         return Math.min(this.getMaxStackSize(), itemStack.getMaxStackSize());
      }
  
 +    // Leaves start - item over-stack util
-+    default int getMaxStackLeaves(ItemStack stack) {
-+        return Math.min(this.getMaxStackSize(), org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(stack));
++    default int getMaxStackLeaves(final ItemStack itemStack) {
++        return Math.min(this.getMaxStackSize(), org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack));
 +    }
 +    // Leaves end - item over-stack util
 +
@@ -103,32 +120,32 @@ index 6489b47810b0431c350098d574469bbe0adcd726..61646fe4b3476017a175a5d30fde53f1
  
      boolean stillValid(Player player);
 diff --git a/net/minecraft/world/SimpleContainer.java b/net/minecraft/world/SimpleContainer.java
-index 0233c2b5e40c33330870e598431897a2ff98c2a3..3cf1819a9c82da2d2e0c43187e204353e3643369 100644
+index 073a3bb..0f41255 100644
 --- a/net/minecraft/world/SimpleContainer.java
 +++ b/net/minecraft/world/SimpleContainer.java
-@@ -210,7 +210,7 @@ public class SimpleContainer implements Container, StackedContentsCompatible {
+@@ -193,7 +193,7 @@ public class SimpleContainer implements Container, StackedContentsCompatible {
      @Override
-     public void setItem(int index, ItemStack stack) {
-         this.items.set(index, stack);
--        stack.limitSize(this.getMaxStackSize(stack));
-+        stack.limitSize(this.getMaxStackLeaves(stack)); // Leaves - item over-stack util
+     public void setItem(final int slot, final ItemStack itemStack) {
+         this.items.set(slot, itemStack);
+-        itemStack.limitSize(this.getMaxStackSize(itemStack));
++        itemStack.limitSize(this.getMaxStackLeaves(itemStack)); // Leaves - item over-stack util
          this.setChanged();
      }
  
-@@ -285,7 +285,7 @@ public class SimpleContainer implements Container, StackedContentsCompatible {
+@@ -263,7 +263,7 @@ public class SimpleContainer implements Container, StackedContentsCompatible {
      }
  
-     private void moveItemsBetweenStacks(ItemStack stack, ItemStack other) {
--        int maxStackSize = this.getMaxStackSize(other);
-+        int maxStackSize = this.getMaxStackLeaves(other); // Leaves - item over-stack util
-         int min = Math.min(stack.getCount(), maxStackSize - other.getCount());
-         if (min > 0) {
-             other.grow(min);
+     private void moveItemsBetweenStacks(final ItemStack sourceStack, final ItemStack targetStack) {
+-        int maxCount = this.getMaxStackSize(targetStack);
++        int maxCount = this.getMaxStackLeaves(targetStack); // Leaves - item over-stack util
+         int diff = Math.min(sourceStack.getCount(), maxCount - targetStack.getCount());
+         if (diff > 0) {
+             targetStack.grow(diff);
 diff --git a/net/minecraft/world/entity/item/ItemEntity.java b/net/minecraft/world/entity/item/ItemEntity.java
-index e82bb8f2d2b0e771dc371fd7e709116e1f5f204f..6d522eac417e6d0e21626f412ba5e90d241f0406 100644
+index e562231..c746c96 100644
 --- a/net/minecraft/world/entity/item/ItemEntity.java
 +++ b/net/minecraft/world/entity/item/ItemEntity.java
-@@ -267,10 +267,15 @@ public class ItemEntity extends Entity implements TraceableEntity {
+@@ -277,10 +277,15 @@ public class ItemEntity extends Entity implements TraceableEntity {
  
      private boolean isMergable() {
          ItemStack item = this.getItem();
@@ -136,58 +153,58 @@ index e82bb8f2d2b0e771dc371fd7e709116e1f5f204f..6d522eac417e6d0e21626f412ba5e90d
 +        return this.isAlive() && this.pickupDelay != 32767 && this.age != -32768 && this.age < this.despawnRate && item.getCount() < org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(item); // Paper - Alternative item-despawn-rate // Leaves - item over-stack util
      }
  
-     private void tryToMerge(ItemEntity itemEntity) {
+     private void tryToMerge(final ItemEntity other) {
 +        // Leaves start - item over-stack util
-+        if (org.leavesmc.leaves.util.ItemOverstackUtils.tryStackItems(this, itemEntity)) {
++        if (org.leavesmc.leaves.util.ItemOverstackUtils.tryStackItems(this, other)) {
 +            return;
 +        }
 +        // Leaves end - item over-stack util
-         ItemStack item = this.getItem();
-         ItemStack item1 = itemEntity.getItem();
-         if (Objects.equals(this.target, itemEntity.target) && areMergable(item, item1)) {
+         ItemStack thisItemStack = this.getItem();
+         ItemStack otherItemStack = other.getItem();
+         if (Objects.equals(this.target, other.target) && areMergable(thisItemStack, otherItemStack)) {
 diff --git a/net/minecraft/world/entity/npc/InventoryCarrier.java b/net/minecraft/world/entity/npc/InventoryCarrier.java
-index 585644a1339b477cb38fec7e06848e1a45c1516b..3d7e05bcc7e0c8c108f81a12a7f77b5d3a0b1d40 100644
+index 6e4aa90..ba903cc 100644
 --- a/net/minecraft/world/entity/npc/InventoryCarrier.java
 +++ b/net/minecraft/world/entity/npc/InventoryCarrier.java
 @@ -31,7 +31,17 @@ public interface InventoryCarrier {
  
              mob.onItemPickup(itemEntity);
-             int count = item.getCount();
--            ItemStack itemStack = inventory.addItem(item);
+             int count = itemStack.getCount();
+-            ItemStack remainder = inventory.addItem(itemStack);
 +            // Leaves start - item over-stack util
 +            int restoreCount = 0;
-+            if (org.leavesmc.leaves.util.ItemOverstackUtils.isStackable(item)) {
-+                int vanillaMax = item.getMaxStackSize();
++            if (org.leavesmc.leaves.util.ItemOverstackUtils.isStackable(itemStack)) {
++                int vanillaMax = itemStack.getMaxStackSize();
 +                restoreCount = Math.max(0, count - vanillaMax);
-+                item.setCount(count - restoreCount);
++                itemStack.setCount(count - restoreCount);
 +            }
-+            ItemStack itemStack = item.copy();
-+            itemStack.setCount(inventory.addItem(item).getCount());
-+            itemStack.setCount(itemStack.getCount() + restoreCount);
++            ItemStack remainder = itemStack.copy();
++            remainder.setCount(inventory.addItem(itemStack).getCount());
++            remainder.setCount(remainder.getCount() + restoreCount);
 +            // Leaves end - item over-stack util
-             mob.take(itemEntity, count - itemStack.getCount());
-             if (itemStack.isEmpty()) {
+             mob.take(itemEntity, count - remainder.getCount());
+             if (remainder.isEmpty()) {
                  itemEntity.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.PICKUP); // CraftBukkit - add Bukkit remove cause
 diff --git a/net/minecraft/world/entity/player/Inventory.java b/net/minecraft/world/entity/player/Inventory.java
-index 41e59f3739945ca7f6ab710c993b5c0f15fcd529..b849b04f227b43d036f4f6b3ae7accfafc389d9f 100644
+index 59dc40b..282ccfc 100644
 --- a/net/minecraft/world/entity/player/Inventory.java
 +++ b/net/minecraft/world/entity/player/Inventory.java
-@@ -166,10 +166,12 @@ public class Inventory implements Container, Nameable {
+@@ -168,10 +168,12 @@ public class Inventory implements Container, Nameable {
      }
  
-     private boolean hasRemainingSpaceForItem(ItemStack destination, ItemStack origin) {
+     private boolean hasRemainingSpaceForItem(final ItemStack slotItemStack, final ItemStack newItemStack) {
 +        // Leaves start - item over-stack util
-         return !destination.isEmpty()
--            && destination.isStackable()
--            && destination.getCount() < this.getMaxStackSize(destination)
-+            && org.leavesmc.leaves.util.ItemOverstackUtils.isStackable(destination)
-+            && destination.getCount() < org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(destination)
-             && ItemStack.isSameItemSameComponents(destination, origin); // Paper - check if itemstack is stackable first
+         return !slotItemStack.isEmpty()
+-            && slotItemStack.isStackable()
+-            && slotItemStack.getCount() < this.getMaxStackSize(slotItemStack)
++            && org.leavesmc.leaves.util.ItemOverstackUtils.isStackable(slotItemStack)
++            && slotItemStack.getCount() < org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(slotItemStack)
+             && ItemStack.isSameItemSameComponents(slotItemStack, newItemStack); // Paper - check if itemstack is stackable first
 +        // Leaves end - item over-stack util
      }
  
      // CraftBukkit start - Watch method above! :D
-@@ -182,7 +184,7 @@ public class Inventory implements Container, Nameable {
+@@ -184,7 +186,7 @@ public class Inventory implements Container, Nameable {
              }
  
              if (this.hasRemainingSpaceForItem(itemInSlot, itemStack)) {
@@ -196,7 +213,7 @@ index 41e59f3739945ca7f6ab710c993b5c0f15fcd529..b849b04f227b43d036f4f6b3ae7accfa
              }
              if (remains <= 0) {
                  return itemStack.getCount();
-@@ -191,7 +193,7 @@ public class Inventory implements Container, Nameable {
+@@ -193,7 +195,7 @@ public class Inventory implements Container, Nameable {
  
          ItemStack itemInOffhand = this.equipment.get(EquipmentSlot.OFFHAND);
          if (this.hasRemainingSpaceForItem(itemInOffhand, itemStack)) {
@@ -205,318 +222,327 @@ index 41e59f3739945ca7f6ab710c993b5c0f15fcd529..b849b04f227b43d036f4f6b3ae7accfa
          }
          if (remains <= 0) {
              return itemStack.getCount();
-@@ -315,7 +317,7 @@ public class Inventory implements Container, Nameable {
-             this.setItem(slot, item);
+@@ -316,7 +318,7 @@ public class Inventory implements Container, Nameable {
+             this.setItem(slot, itemStackInSlot);
          }
  
--        int i = this.getMaxStackSize(item) - item.getCount();
-+        int i = this.getMaxStackLeaves(item) - item.getCount(); // Leaves - item over-stack util
-         int min = Math.min(count, i);
-         if (min == 0) {
+-        int maxToAdd = this.getMaxStackSize(itemStackInSlot) - itemStackInSlot.getCount();
++        int maxToAdd = this.getMaxStackLeaves(itemStackInSlot) - itemStackInSlot.getCount(); // Leaves - item over-stack util
+         int toAdd = Math.min(count, maxToAdd);
+         if (toAdd == 0) {
              return count;
-@@ -421,7 +423,7 @@ public class Inventory implements Container, Nameable {
+@@ -424,7 +426,7 @@ public class Inventory implements Container, Nameable {
                  break;
              }
  
--            int i = stack.getMaxStackSize() - this.getItem(slotWithRemainingSpace).getCount();
-+            int i = org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(stack) - this.getItem(slotWithRemainingSpace).getCount(); // Leaves - item over-stack util
-             if (this.add(slotWithRemainingSpace, stack.split(i)) && sendPacket && this.player instanceof ServerPlayer serverPlayer) {
-                 serverPlayer.connection.send(this.createInventoryUpdatePacket(slotWithRemainingSpace));
+-            int slotHasSpaceFor = itemStack.getMaxStackSize() - this.getItem(slot).getCount();
++            int slotHasSpaceFor = org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack) - this.getItem(slot).getCount(); // Leaves - item over-stack util
+             if (this.add(slot, itemStack.split(slotHasSpaceFor)) && shouldSendSetSlotPacket && this.player instanceof ServerPlayer serverPlayer) {
+                 serverPlayer.connection.send(this.createInventoryUpdatePacket(slot));
              }
 diff --git a/net/minecraft/world/entity/player/StackedItemContents.java b/net/minecraft/world/entity/player/StackedItemContents.java
-index 00dbc0d125b2c8c208ffa46f9084c6317efaba90..1f57b3c60fd0cbfdd65e06f8994525ade6dc6bd9 100644
+index 1ace17d..d146f02 100644
 --- a/net/minecraft/world/entity/player/StackedItemContents.java
 +++ b/net/minecraft/world/entity/player/StackedItemContents.java
 @@ -36,7 +36,7 @@ public class StackedItemContents {
      }
  
-     public void accountStack(ItemStack stack) {
--        this.accountStack(stack, stack.getMaxStackSize());
-+        this.accountStack(stack, org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(stack)); // Leaves - item over-stack util
+     public void accountStack(final ItemStack itemStack) {
+-        this.accountStack(itemStack, itemStack.getMaxStackSize());
++        this.accountStack(itemStack, org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack)); // Leaves - item over-stack util
      }
  
-     public void accountStack(ItemStack stack, int maxStackSize) {
+     public void accountStack(final ItemStack itemStack, final int maxCount) {
 diff --git a/net/minecraft/world/entity/vehicle/ContainerEntity.java b/net/minecraft/world/entity/vehicle/ContainerEntity.java
-index 44276ba9c7aab306cfd12833a834ebe61cf64e7c..0a19a7782f3fa27c41e02393e887ba7cc727012b 100644
+index c80a44d..d9daef9 100644
 --- a/net/minecraft/world/entity/vehicle/ContainerEntity.java
 +++ b/net/minecraft/world/entity/vehicle/ContainerEntity.java
-@@ -162,7 +162,7 @@ public interface ContainerEntity extends Container, MenuProvider {
-     default void setChestVehicleItem(int slot, ItemStack stack) {
+@@ -160,7 +160,7 @@ public interface ContainerEntity extends Container, MenuProvider {
+     default void setChestVehicleItem(final int slot, final ItemStack itemStack) {
          this.unpackChestVehicleLootTable(null);
-         this.getItemStacks().set(slot, stack);
--        stack.limitSize(this.getMaxStackSize(stack));
-+        stack.limitSize(this.getMaxStackLeaves(stack)); // Leaves - item over-stack util
+         this.getItemStacks().set(slot, itemStack);
+-        itemStack.limitSize(this.getMaxStackSize(itemStack));
++        itemStack.limitSize(this.getMaxStackLeaves(itemStack)); // Leaves - item over-stack util
      }
  
      default @Nullable SlotAccess getChestVehicleSlot(final int slot) {
 diff --git a/net/minecraft/world/inventory/AbstractContainerMenu.java b/net/minecraft/world/inventory/AbstractContainerMenu.java
-index b5837ee5e291ae23bd8613c4c1856c14dd9e152b..38af11add6b97a34c406e86278008c2652c241a1 100644
+index c223581..f0d811b 100644
 --- a/net/minecraft/world/inventory/AbstractContainerMenu.java
 +++ b/net/minecraft/world/inventory/AbstractContainerMenu.java
-@@ -292,6 +292,13 @@ public abstract class AbstractContainerMenu {
-         this.sendAllDataToRemote();
+@@ -338,6 +338,14 @@ public abstract class AbstractContainerMenu {
+         }
      }
  
 +    // Leaves start - item over-stack util
-+    public void sendSingleSlot(int slotIndex, ItemStack item) {
++    public void sendSingleSlot(final int slotIndex, final ItemStack item) {
 +        if (this.synchronizer != null) {
 +            this.synchronizer.sendSlotChange(this, slotIndex, item);
 +        }
 +    }
 +    // Leaves end - item over-stack util
-     private void updateDataSlotListeners(int slotIndex, int value) {
-         for (ContainerListener containerListener : this.containerListeners) {
-             containerListener.dataChanged(this, slotIndex, value);
-@@ -449,7 +456,7 @@ public abstract class AbstractContainerMenu {
-                             && (this.quickcraftType == 2 || carried1.getCount() >= this.quickcraftSlots.size())
-                             && this.canDragTo(slot1)) {
-                             int i2 = slot1.hasItem() ? slot1.getItem().getCount() : 0;
--                            int min = Math.min(itemStack.getMaxStackSize(), slot1.getMaxStackSize(itemStack));
-+                            int min = Math.min(org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack), slot1.getMaxStackSize(itemStack)); // Leaves - item over-stack util
-                             int min1 = Math.min(getQuickCraftPlaceCount(this.quickcraftSlots, this.quickcraftType, itemStack) + i2, min);
-                             count -= min1 - i2;
-                             // slot1.setByPlayer(itemStack.copyWithCount(min1));
-@@ -557,7 +564,7 @@ public abstract class AbstractContainerMenu {
-                                 slot.setByPlayer(carried2);
++
+     private void synchronizeCarriedToRemote() {
+         if (!this.suppressRemoteUpdates) {
+             ItemStack carriedItem = this.getCarried();
+@@ -452,7 +460,7 @@ public abstract class AbstractContainerMenu {
+                             && (this.quickcraftType == QUICKCRAFT_TYPE_CLONE || carriedItemStack.getCount() >= this.quickcraftSlots.size())
+                             && this.canDragTo(slot)) {
+                             int carry = slot.hasItem() ? slot.getItem().getCount() : 0;
+-                            int maxSize = Math.min(source.getMaxStackSize(), slot.getMaxStackSize(source));
++                            int maxSize = Math.min(org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(source), slot.getMaxStackSize(source)); // Leaves - item over-stack util
+                             int newCount = Math.min(getQuickCraftPlaceCount(this.quickcraftSlots.size(), this.quickcraftType, source) + carry, maxSize);
+                             remaining -= newCount - carry;
+                             // slot.setByPlayer(source.copyWithCount(newCount));
+@@ -560,7 +568,7 @@ public abstract class AbstractContainerMenu {
+                                 slot.setByPlayer(carried);
                              }
-                         } else if (ItemStack.isSameItemSameComponents(carried, carried2)) {
--                            Optional<ItemStack> optional1 = slot.tryRemove(carried.getCount(), carried2.getMaxStackSize() - carried2.getCount(), player);
-+                            Optional<ItemStack> optional1 = slot.tryRemove(carried.getCount(), org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(carried2) - carried2.getCount(), player); // Leaves - item over-stack util
-                             optional1.ifPresent(itemStack2 -> {
-                                 carried2.grow(itemStack2.getCount());
-                                 slot.onTake(player, itemStack2);
-@@ -619,7 +626,7 @@ public abstract class AbstractContainerMenu {
-             Slot slot2 = this.slots.get(slotIndex);
-             if (slot2.hasItem()) {
-                 ItemStack itemStack = slot2.getItem();
--                this.setCarried(itemStack.copyWithCount(itemStack.getMaxStackSize()));
-+                this.setCarried(itemStack.copyWithCount(org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack))); // Leaves - item over-stack util
-             }
-         } else if (clickType == ClickType.THROW && this.getCarried().isEmpty() && slotIndex >= 0) {
-             Slot slot2 = this.slots.get(slotIndex);
-@@ -654,15 +661,15 @@ public abstract class AbstractContainerMenu {
-                 int maxStackSize = button == 0 ? 1 : -1;
+                         } else if (ItemStack.isSameItemSameComponents(clicked, carried)) {
+-                            Optional<ItemStack> newCarried = slot.tryRemove(clicked.getCount(), carried.getMaxStackSize() - carried.getCount(), player);
++                            Optional<ItemStack> newCarried = slot.tryRemove(clicked.getCount(), org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(carried) - carried.getCount(), player); // Leaves - item over-stack util
+                             newCarried.ifPresent(itemsTaken -> {
+                                 carried.grow(itemsTaken.getCount());
+                                 slot.onTake(player, itemsTaken);
+@@ -656,15 +664,15 @@ public abstract class AbstractContainerMenu {
+                 int step = buttonNum == 0 ? 1 : -1;
  
-                 for (int i3 = 0; i3 < 2; i3++) {
--                    for (int i4 = count; i4 >= 0 && i4 < this.slots.size() && itemStack.getCount() < itemStack.getMaxStackSize(); i4 += maxStackSize) {
-+                    for (int i4 = count; i4 >= 0 && i4 < this.slots.size() && itemStack.getCount() < org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack); i4 += maxStackSize) { // Leaves - item over-stack util
-                         Slot slot3 = this.slots.get(i4);
-                         if (slot3.hasItem()
-                             && canItemQuickReplace(slot3, itemStack, true)
-                             && slot3.mayPickup(player)
-                             && this.canTakeItemForPickAll(itemStack, slot3)) {
-                             ItemStack item1 = slot3.getItem();
--                            if (i3 != 0 || item1.getCount() != item1.getMaxStackSize()) {
--                                ItemStack itemStack1 = slot3.safeTake(item1.getCount(), itemStack.getMaxStackSize() - itemStack.getCount(), player);
-+                            if (i3 != 0 || item1.getCount() != org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(item1)) { // Leaves - item over-stack util
-+                                ItemStack itemStack1 = slot3.safeTake(item1.getCount(), org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack) - itemStack.getCount(), player); // Leaves - item over-stack util
-                                 itemStack.grow(itemStack1.getCount());
+                 for (int pass = 0; pass < 2; pass++) {
+-                    for (int i = start; i >= 0 && i < this.slots.size() && carried.getCount() < carried.getMaxStackSize(); i += step) {
++                    for (int i = start; i >= 0 && i < this.slots.size() && carried.getCount() < org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(carried); i += step) { // Leaves - item over-stack util
+                         Slot target = this.slots.get(i);
+                         if (target.hasItem()
+                             && canItemQuickReplace(target, carried, true)
+                             && target.mayPickup(player)
+                             && this.canTakeItemForPickAll(carried, target)) {
+                             ItemStack itemStack = target.getItem();
+-                            if (pass != 0 || itemStack.getCount() != itemStack.getMaxStackSize()) {
+-                                ItemStack removed = target.safeTake(itemStack.getCount(), carried.getMaxStackSize() - carried.getCount(), player);
++                            if (pass != 0 || itemStack.getCount() != org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack)) { // Leaves - item over-stack util
++                                ItemStack removed = target.safeTake(itemStack.getCount(), org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(carried) - carried.getCount(), player); // Leaves - item over-stack util
+                                 carried.grow(removed.getCount());
                              }
                          }
-@@ -780,7 +787,7 @@ public abstract class AbstractContainerMenu {
-             i = endIndex - 1;
+@@ -780,7 +788,7 @@ public abstract class AbstractContainerMenu {
+             destSlot = endSlot - 1;
          }
  
--        if (stack.isStackable()) {
-+        if (org.leavesmc.leaves.util.ItemOverstackUtils.isStackable(stack)) { // Leaves - item over-stack util
-             while (!stack.isEmpty() && (reverseDirection ? i >= startIndex : i < endIndex)) {
-                 Slot slot = this.slots.get(i);
-                 ItemStack item = slot.getItem();
-@@ -881,7 +888,7 @@ public abstract class AbstractContainerMenu {
-     public static boolean canItemQuickReplace(@Nullable Slot slot, ItemStack stack, boolean stackSizeMatters) {
-         boolean flag = slot == null || !slot.hasItem();
-         return !flag && ItemStack.isSameItemSameComponents(stack, slot.getItem())
--            ? slot.getItem().getCount() + (stackSizeMatters ? 0 : stack.getCount()) <= stack.getMaxStackSize()
-+            ? slot.getItem().getCount() + (stackSizeMatters ? 0 : stack.getCount()) <= org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(stack) // Leaves - item over-stack util
-             : flag;
+-        if (itemStack.isStackable()) {
++        if (org.leavesmc.leaves.util.ItemOverstackUtils.isStackable(itemStack)) { // Leaves - item over-stack util
+             while (!itemStack.isEmpty() && (backwards ? destSlot >= startSlot : destSlot < endSlot)) {
+                 Slot slot = this.slots.get(destSlot);
+                 ItemStack target = slot.getItem();
+@@ -881,7 +889,7 @@ public abstract class AbstractContainerMenu {
+     public static boolean canItemQuickReplace(final @Nullable Slot slot, final ItemStack itemStack, final boolean ignoreSize) {
+         boolean slotIsEmpty = slot == null || !slot.hasItem();
+         return !slotIsEmpty && ItemStack.isSameItemSameComponents(itemStack, slot.getItem())
+-            ? slot.getItem().getCount() + (ignoreSize ? 0 : itemStack.getCount()) <= itemStack.getMaxStackSize()
++            ? slot.getItem().getCount() + (ignoreSize ? 0 : itemStack.getCount()) <= org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack) // Leaves - item over-stack util
+             : slotIsEmpty;
      }
  
-@@ -889,7 +896,7 @@ public abstract class AbstractContainerMenu {
-         return switch (type) {
-             case 0 -> Mth.floor((float)stack.getCount() / slots.size());
+@@ -889,7 +897,7 @@ public abstract class AbstractContainerMenu {
+         return switch (quickCraftingType) {
+             case 0 -> Mth.floor((float)itemStack.getCount() / quickCraftSlotsSize);
              case 1 -> 1;
--            case 2 -> stack.getMaxStackSize();
-+            case 2 -> org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(stack); // Leaves - item over-stack util
-             default -> stack.getCount();
+-            case 2 -> itemStack.getMaxStackSize();
++            case 2 -> org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack); // Leaves - item over-stack util
+             default -> itemStack.getCount();
          };
      }
-@@ -911,7 +918,7 @@ public abstract class AbstractContainerMenu {
-             for (int i = 0; i < container.getContainerSize(); i++) {
-                 ItemStack item = container.getItem(i);
-                 if (!item.isEmpty()) {
--                    f += (float)item.getCount() / container.getMaxStackSize(item);
-+                    f += org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackSignalStrength(container.getMaxStackSize(), item); // Leaves - item over-stack util
-                 }
+@@ -912,7 +920,7 @@ public abstract class AbstractContainerMenu {
+         for (int i = 0; i < container.getContainerSize(); i++) {
+             ItemStack itemStack = container.getItem(i);
+             if (!itemStack.isEmpty()) {
+-                totalPercent += (float)itemStack.getCount() / container.getMaxStackSize(itemStack);
++                totalPercent += org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackSignalStrength(container.getMaxStackSize(), itemStack); // Leaves - item over-stack util
              }
+         }
  
 diff --git a/net/minecraft/world/inventory/MerchantContainer.java b/net/minecraft/world/inventory/MerchantContainer.java
-index a4203c416c7a83557055099a9ea8f43ac2b18b21..46c8026876e851ec4a31fd34c9b64623469ffb8d 100644
+index 7c2ab48..a3500c2 100644
 --- a/net/minecraft/world/inventory/MerchantContainer.java
 +++ b/net/minecraft/world/inventory/MerchantContainer.java
 @@ -108,7 +108,7 @@ public class MerchantContainer implements Container {
      @Override
-     public void setItem(int index, ItemStack stack) {
-         this.itemStacks.set(index, stack);
--        stack.limitSize(this.getMaxStackSize(stack));
-+        stack.limitSize(this.getMaxStackLeaves(stack)); // Leaves - item over-stack util
-         if (this.isPaymentSlot(index)) {
+     public void setItem(final int slot, final ItemStack itemStack) {
+         this.itemStacks.set(slot, itemStack);
+-        itemStack.limitSize(this.getMaxStackSize(itemStack));
++        itemStack.limitSize(this.getMaxStackLeaves(itemStack)); // Leaves - item over-stack util
+         if (this.isPaymentSlot(slot)) {
              this.updateSellItem();
          }
 diff --git a/net/minecraft/world/inventory/Slot.java b/net/minecraft/world/inventory/Slot.java
-index 2b7e245ebf3bb471a1d817c4b5d56a64790cbab7..00083df87439ff0fa56e09853931b60579520d0e 100644
+index 0e86b02..5e9a06e 100644
 --- a/net/minecraft/world/inventory/Slot.java
 +++ b/net/minecraft/world/inventory/Slot.java
 @@ -75,7 +75,7 @@ public class Slot {
      }
  
-     public int getMaxStackSize(ItemStack stack) {
--        return Math.min(this.getMaxStackSize(), stack.getMaxStackSize());
-+        return Math.min(this.getMaxStackSize(), org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(stack)); // Leaves - item over-stack util
+     public int getMaxStackSize(final ItemStack itemStack) {
+-        return Math.min(this.getMaxStackSize(), itemStack.getMaxStackSize());
++        return Math.min(this.getMaxStackSize(), org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack)); // Leaves - item over-stack util
      }
  
      public @Nullable Identifier getNoItemIcon() {
+@@ -124,7 +124,7 @@ public class Slot {
+ 
+     public ItemStack safeClone(final Player player) {
+         ItemStack item = this.getItem();
+-        return item.copyWithCount(item.getMaxStackSize());
++        return item.copyWithCount(org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(item)); // Leaves - item over-stack util
+     }
+ 
+     public ItemStack safeInsert(final ItemStack stack) {
 diff --git a/net/minecraft/world/item/ItemStack.java b/net/minecraft/world/item/ItemStack.java
-index 3a719a98118c275422f4fc61b07d471dd503656f..c59dec418f94b468f0465d0375809031f10bac39 100644
+index 852f104..dd02b91 100644
 --- a/net/minecraft/world/item/ItemStack.java
 +++ b/net/minecraft/world/item/ItemStack.java
-@@ -170,7 +170,7 @@ public final class ItemStack implements DataComponentHolder {
+@@ -156,7 +156,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
      private int popTime;
      @Deprecated
-     private @Nullable Item item;
--    PatchedDataComponentMap components;
+     private @Nullable Holder<Item> item;
+-    private PatchedDataComponentMap components;
 +    public PatchedDataComponentMap components; // Leaves - item over-stack util
-     private @Nullable Entity entityRepresentation;
  
-     public static DataResult<ItemStack> validateStrict(ItemStack stack) {
-@@ -196,7 +196,8 @@ public final class ItemStack implements DataComponentHolder {
-                 } else {
-                     Holder<Item> holder = Item.STREAM_CODEC.decode(buffer);
-                     DataComponentPatch dataComponentPatch = codec.decode(buffer);
--                    return new ItemStack(holder, varInt, dataComponentPatch);
-+                    ItemStack itemStack = new ItemStack(holder, varInt, dataComponentPatch);
-+                    return org.leavesmc.leaves.util.ItemOverstackUtils.decodeMaxStackSize(itemStack);
-                 }
+     public static DataResult<ItemStack> validateStrict(final ItemStack itemStack) {
+         DataResult<?> result = validateComponents(itemStack.getComponents());
+@@ -182,7 +182,8 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+ 
+                 Holder<Item> item = Item.STREAM_CODEC.decode(input);
+                 DataComponentPatch patch = patchCodec.decode(input);
+-                return new ItemStack(item, count, patch);
++                ItemStack decodedStack = new ItemStack(item, count, patch);
++                return org.leavesmc.leaves.util.ItemOverstackUtils.decodeMaxStackSize(decodedStack); // Leaves - item over-stack util
              }
  
-@@ -205,13 +206,15 @@ public final class ItemStack implements DataComponentHolder {
-                 if (value.isEmpty() || value.getItem() == null) { // CraftBukkit - NPE fix itemstack.getItem()
-                     buffer.writeVarInt(0);
+             @Override
+@@ -190,17 +191,20 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+                 if (itemStack.isEmpty()) {
+                     output.writeVarInt(0);
                  } else {
--                    buffer.writeVarInt(io.papermc.paper.util.sanitizer.ItemComponentSanitizer.sanitizeCount(io.papermc.paper.util.sanitizer.ItemObfuscationSession.currentSession(), value, value.getCount())); // Paper - potentially sanitize count
--                    Item.STREAM_CODEC.encode(buffer, value.getItemHolder());
+-                    output.writeVarInt(io.papermc.paper.util.sanitizer.ItemComponentSanitizer.sanitizeCount(io.papermc.paper.util.sanitizer.ItemObfuscationSession.currentSession(), itemStack, itemStack.getCount())); // Paper - potentially sanitize count
+-                    Item.STREAM_CODEC.encode(output, itemStack.typeHolder());
 +                    // Leaves start - item over-stack util
-+                    final ItemStack itemStack = org.leavesmc.leaves.util.ItemOverstackUtils.encodeMaxStackSize(value.copy());
-+                    buffer.writeVarInt(io.papermc.paper.util.sanitizer.ItemComponentSanitizer.sanitizeCount(io.papermc.paper.util.sanitizer.ItemObfuscationSession.currentSession(), itemStack, itemStack.getCount())); // Paper - potentially sanitize count
-+                    Item.STREAM_CODEC.encode(buffer, itemStack.getItemHolder());
++                    final ItemStack encodedStack = org.leavesmc.leaves.util.ItemOverstackUtils.encodeMaxStackSize(itemStack.copy());
++                    output.writeVarInt(io.papermc.paper.util.sanitizer.ItemComponentSanitizer.sanitizeCount(io.papermc.paper.util.sanitizer.ItemObfuscationSession.currentSession(), encodedStack, encodedStack.getCount())); // Paper - potentially sanitize count
++                    Item.STREAM_CODEC.encode(output, encodedStack.typeHolder());
                      // Paper start - adventure; conditionally render translatable components
                      boolean prev = net.minecraft.network.chat.ComponentSerialization.DONT_RENDER_TRANSLATABLES.get();
--                    try (final io.papermc.paper.util.SafeAutoClosable ignored = io.papermc.paper.util.sanitizer.ItemObfuscationSession.withContext(c -> c.itemStack(value))) { // pass the itemstack as context to the obfuscation session
-+                    try (final io.papermc.paper.util.SafeAutoClosable ignored = io.papermc.paper.util.sanitizer.ItemObfuscationSession.withContext(c -> c.itemStack(itemStack))) { // pass the itemstack as context to the obfuscation session
+-                    try (final io.papermc.paper.util.SafeAutoClosable ignored = io.papermc.paper.util.sanitizer.ItemObfuscationSession.withContext(c -> c.itemStack(itemStack))) { // pass the itemstack as context to the obfuscation session
++                    try (final io.papermc.paper.util.SafeAutoClosable ignored = io.papermc.paper.util.sanitizer.ItemObfuscationSession.withContext(c -> c.itemStack(encodedStack))) { // pass the itemstack as context to the obfuscation session
                          net.minecraft.network.chat.ComponentSerialization.DONT_RENDER_TRANSLATABLES.set(true);
--                    codec.encode(buffer, value.components.asPatch());
-+                    codec.encode(buffer, itemStack.components.asPatch());
+-                    patchCodec.encode(output, itemStack.components.asPatch());
++                    patchCodec.encode(output, encodedStack.components.asPatch());
                      } finally {
                          net.minecraft.network.chat.ComponentSerialization.DONT_RENDER_TRANSLATABLES.set(prev);
                      }
-@@ -305,7 +308,7 @@ public final class ItemStack implements DataComponentHolder {
- 
-             for (ItemStack itemStack : itemContainerContents.nonEmptyItems()) {
-                 int count = itemStack.getCount();
--                int maxStackSize = itemStack.getMaxStackSize();
-+                int maxStackSize = org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack); // Leaves - item over-stack util
-                 if (count > maxStackSize) {
-                     return DataResult.error(() -> "Item stack with count of " + count + " was larger than maximum: " + maxStackSize);
+                     // Paper end - adventure; conditionally render translatable components
++                    // Leaves end - item over-stack util
                  }
+             }
+         };
+@@ -322,7 +326,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+     private static DataResult<?> validateContainedItemSizes(final Iterable<? extends ItemInstance> items) {
+         for (ItemInstance item : items) {
+             int itemCount = item.count();
+-            int maxStackSize = item.getMaxStackSize();
++            int maxStackSize = item instanceof ItemStack itemStack ? org.leavesmc.leaves.util.ItemOverstackUtils.getItemStackMaxCount(itemStack) : item.getMaxStackSize(); // Leaves - item over-stack util
+             if (itemCount > maxStackSize) {
+                 return DataResult.error(() -> "Item stack with count of " + itemCount + " was larger than maximum: " + maxStackSize);
+             }
 diff --git a/net/minecraft/world/level/block/CrafterBlock.java b/net/minecraft/world/level/block/CrafterBlock.java
-index c5fe15844d405a27cdae18c903dd481c25b437de..3faa541c4a4623e915269d6241e1a3a3c6e374ff 100644
+index 35aafd5..d95ae36 100644
 --- a/net/minecraft/world/level/block/CrafterBlock.java
 +++ b/net/minecraft/world/level/block/CrafterBlock.java
-@@ -191,7 +191,7 @@ public class CrafterBlock extends BaseEntityBlock {
-         Direction direction = state.getValue(ORIENTATION).front();
-         Container containerAt = HopperBlockEntity.getContainerAt(level, pos.relative(direction));
-         ItemStack itemStack = stack.copy();
--        if (containerAt != null && (containerAt instanceof CrafterBlockEntity || stack.getCount() > containerAt.getMaxStackSize(stack))) {
-+        if (containerAt != null && (containerAt instanceof CrafterBlockEntity || stack.getCount() > containerAt.getMaxStackLeaves(stack))) { // Leaves - item over-stack util
+@@ -196,7 +196,7 @@ public class CrafterBlock extends BaseEntityBlock {
+         Direction direction = blockState.getValue(ORIENTATION).front();
+         Container into = HopperBlockEntity.getContainerAt(level, pos.relative(direction));
+         ItemStack remaining = results.copy();
+-        if (into != null && (into instanceof CrafterBlockEntity || results.getCount() > into.getMaxStackSize(results))) {
++        if (into != null && (into instanceof CrafterBlockEntity || results.getCount() > into.getMaxStackLeaves(results))) { // Leaves - item over-stack util
              // CraftBukkit start - InventoryMoveItemEvent
-             org.bukkit.craftbukkit.inventory.CraftItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemStack);
+             org.bukkit.inventory.ItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(remaining);
  
 diff --git a/net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java b/net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
-index 0503feadad8ff9ff0112199ccd65cdfd433a647e..5b6baeabc4b09ca59a7a9965692d9307a4d3f397 100644
+index 43fcf4a..b1c6fb2 100644
 --- a/net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
-@@ -410,7 +410,7 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
-         ItemStack itemStack = this.items.get(index);
-         boolean flag = !stack.isEmpty() && ItemStack.isSameItemSameComponents(itemStack, stack);
-         this.items.set(index, stack);
--        stack.limitSize(this.getMaxStackSize(stack));
-+        stack.limitSize(this.getMaxStackLeaves(stack)); // Leaves - item over-stack util
-         if (index == 0 && !flag && this.level instanceof ServerLevel serverLevel) {
-             this.cookingTotalTime = getTotalCookTime(serverLevel, this, this.recipeType, this.cookSpeedMultiplier); // Paper - cook speed multiplier API
+@@ -425,7 +425,7 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
+         ItemStack oldStack = this.items.get(slot);
+         boolean same = !itemStack.isEmpty() && ItemStack.isSameItemSameComponents(oldStack, itemStack);
+         this.items.set(slot, itemStack);
+-        itemStack.limitSize(this.getMaxStackSize(itemStack));
++        itemStack.limitSize(this.getMaxStackLeaves(itemStack)); // Leaves - item over-stack util
+         if (slot == 0 && !same && this.level instanceof ServerLevel serverLevel) {
+             this.cookingTotalTime = getTotalCookTime(serverLevel, this);
              this.cookingTimer = 0;
 diff --git a/net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java b/net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java
-index edf3bc4adc9b1700b73f06ea940f17cd55b16860..b1be97f37398240ce564aba6c700319243be215c 100644
+index c2f8479..3ca2234 100644
 --- a/net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java
-@@ -124,7 +124,7 @@ public abstract class BaseContainerBlockEntity extends BlockEntity implements Co
+@@ -130,7 +130,7 @@ public abstract class BaseContainerBlockEntity extends BlockEntity implements Co
      @Override
-     public void setItem(int slot, ItemStack stack) {
-         this.getItems().set(slot, stack);
--        stack.limitSize(this.getMaxStackSize(stack));
-+        stack.limitSize(this.getMaxStackLeaves(stack)); // Leaves - item over-stack util
+     public void setItem(final int slot, final ItemStack itemStack) {
+         this.getItems().set(slot, itemStack);
+-        itemStack.limitSize(this.getMaxStackSize(itemStack));
++        itemStack.limitSize(this.getMaxStackLeaves(itemStack)); // Leaves - item over-stack util
          this.setChanged();
      }
  
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index cb6a11673d19266925c87b0254a7f66d8e4fb7ca..84e4733ab85808d3aa65d8573ea8a99096789d76 100644
+index 2dca65f..8254ab6 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 @@ -114,7 +114,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
-     public void setItem(int index, ItemStack stack) {
+     public void setItem(final int slot, final ItemStack itemStack) {
          this.unpackLootTable(null);
-         this.getItems().set(index, stack);
--        stack.limitSize(this.getMaxStackSize(stack));
-+        stack.limitSize(this.getMaxStackLeaves(stack)); // Leaves - item over-stack util
+         this.getItems().set(slot, itemStack);
+-        itemStack.limitSize(this.getMaxStackSize(itemStack));
++        itemStack.limitSize(this.getMaxStackLeaves(itemStack)); // Leaves - item over-stack util
      }
  
      @Override
-@@ -645,7 +645,18 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -569,7 +569,18 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
          // CraftBukkit end
          } // Paper - Perf: Optimize Hoppers
-         ItemStack itemStack = item.getItem().copy();
--        ItemStack itemStack1 = addItem(null, container, itemStack, null);
+         ItemStack copy = entity.getItem().copy();
+-        ItemStack result = addItem(null, container, copy, null);
 +        // Leaves start - item over-stack util
 +        int restoreCount = 0;
-+        ItemStack itemStack1 = itemStack.copy();
-+        if (org.leavesmc.leaves.util.ItemOverstackUtils.isStackable(item.getItem())) {
++        ItemStack result = copy.copy();
++        if (org.leavesmc.leaves.util.ItemOverstackUtils.isStackable(entity.getItem())) {
 +            // We need the hopper suck in the item with the vanilla max stack size each time
-+            int vanillaMax = itemStack.getMaxStackSize();
-+            restoreCount = Math.max(0, itemStack.getCount() - vanillaMax);
-+            itemStack.setCount(itemStack.getCount() - restoreCount);
++            int vanillaMax = copy.getMaxStackSize();
++            restoreCount = Math.max(0, copy.getCount() - vanillaMax);
++            copy.setCount(copy.getCount() - restoreCount);
 +        }
-+        itemStack1.setCount(addItem(null, container, itemStack, null).getCount());
-+        itemStack1.setCount(itemStack1.getCount() + restoreCount);
++        result.setCount(addItem(null, container, copy, null).getCount());
++        result.setCount(result.getCount() + restoreCount);
 +        // Leaves end - item over-stack util
-         if (itemStack1.isEmpty()) {
-             flag = true;
-             item.setItem(ItemStack.EMPTY);
-@@ -654,7 +665,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
-             item.setItem(itemStack1);
+         if (result.isEmpty()) {
+             changed = true;
+             entity.setItem(ItemStack.EMPTY);
+@@ -578,7 +589,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+             entity.setItem(result);
          }
  
--        return flag;
-+        return flag || (restoreCount != 0); // Leaves - item over-stack util
+-        return changed;
++        return changed || (restoreCount != 0); // Leaves - item over-stack util
      }
  
-     public static ItemStack addItem(@Nullable Container source, Container destination, ItemStack stack, @Nullable Direction direction) {
-@@ -693,9 +704,9 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
-             if (item.isEmpty()) {
+     public static ItemStack addItem(final @Nullable Container from, final Container container, ItemStack itemStack, final @Nullable Direction direction) {
+@@ -621,9 +632,9 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+             if (current.isEmpty()) {
                  // Spigot start - SPIGOT-6693, SimpleContainer#setItem
                  ItemStack leftover = ItemStack.EMPTY; // Paper - Make hoppers respect inventory max stack size
--                if (!stack.isEmpty() && stack.getCount() > destination.getMaxStackSize()) {
-+                if (!stack.isEmpty() && (stack.getCount() > destination.getMaxStackSize() || stack.getCount() > stack.getMaxStackSize())) { // Leaves - item over-stack util
-                     leftover = stack; // Paper - Make hoppers respect inventory max stack size
--                    stack = stack.split(destination.getMaxStackSize());
-+                    stack = stack.split(Math.min(destination.getMaxStackSize(), stack.getMaxStackSize())); // Leaves - item over-stack util
+-                if (!itemStack.isEmpty() && itemStack.getCount() > container.getMaxStackSize()) {
++                if (!itemStack.isEmpty() && (itemStack.getCount() > container.getMaxStackSize() || itemStack.getCount() > itemStack.getMaxStackSize())) { // Leaves - item over-stack util
+                     leftover = itemStack; // Paper - Make hoppers respect inventory max stack size
+-                    itemStack = itemStack.split(container.getMaxStackSize());
++                    itemStack = itemStack.split(Math.min(container.getMaxStackSize(), itemStack.getMaxStackSize())); // Leaves - item over-stack util
                  }
                  // Spigot end
                  ignoreBlockEntityUpdates = true; // Paper - Perf: Optimize Hoppers
+-- 
+2.53.0.windows.1
+
