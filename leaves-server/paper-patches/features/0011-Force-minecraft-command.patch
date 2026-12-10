@@ -1,11 +1,15 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Fri, 2 Feb 2024 13:18:22 +0800
-Subject: [PATCH] Force minecraft command
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 14:45:38 +0800
+Subject: [PATCH 09/14] 0011-Force-minecraft-command
 
+---
+ .../brigadier/bukkit/BukkitBrigForwardingMap.java  |  6 ++++++
+ .../craftbukkit/command/CraftCommandMap.java       | 14 ++++++++++++++
+ 2 files changed, 20 insertions(+)
 
 diff --git a/src/main/java/io/papermc/paper/command/brigadier/bukkit/BukkitBrigForwardingMap.java b/src/main/java/io/papermc/paper/command/brigadier/bukkit/BukkitBrigForwardingMap.java
-index d08ca38b4f04f7834de4ab64e5f794e8e26ec746..744db73d6cb89ca0256835cb2e98d427fe0f629a 100644
+index d08ca38b4..744db73d6 100644
 --- a/src/main/java/io/papermc/paper/command/brigadier/bukkit/BukkitBrigForwardingMap.java
 +++ b/src/main/java/io/papermc/paper/command/brigadier/bukkit/BukkitBrigForwardingMap.java
 @@ -96,6 +96,12 @@ public class BukkitBrigForwardingMap extends HashMap<String, Command> {
@@ -22,7 +26,7 @@ index d08ca38b4f04f7834de4ab64e5f794e8e26ec746..744db73d6cb89ca0256835cb2e98d427
          if (value instanceof VanillaCommandWrapper wrapper && wrapper.getName().equals(key)) {
              // Don't break when some plugin tries to remove and add back a plugin command registered with modern API...
 diff --git a/src/main/java/org/bukkit/craftbukkit/command/CraftCommandMap.java b/src/main/java/org/bukkit/craftbukkit/command/CraftCommandMap.java
-index 90ed57a7fbcd0625b64084347460e9864216f610..e3598f7a0d183255ba17bc0f08cee284a0898cef 100644
+index 90ed57a7f..e3598f7a0 100644
 --- a/src/main/java/org/bukkit/craftbukkit/command/CraftCommandMap.java
 +++ b/src/main/java/org/bukkit/craftbukkit/command/CraftCommandMap.java
 @@ -14,4 +14,18 @@ public class CraftCommandMap extends SimpleCommandMap {
@@ -44,3 +48,6 @@ index 90ed57a7fbcd0625b64084347460e9864216f610..e3598f7a0d183255ba17bc0f08cee284
 +    }
 +    // Leaves end - force minecraft command
  }
+-- 
+2.53.0.windows.1
+

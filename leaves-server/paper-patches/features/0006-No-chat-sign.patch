@@ -1,11 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Wed, 3 Aug 2022 11:20:51 +0800
-Subject: [PATCH] No chat sign
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 14:44:04 +0800
+Subject: [PATCH 05/14] 0006-No-chat-sign
 
+---
+ src/main/java/io/papermc/paper/adventure/ChatProcessor.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/src/main/java/io/papermc/paper/adventure/ChatProcessor.java b/src/main/java/io/papermc/paper/adventure/ChatProcessor.java
-index 965ddeb8f57565d68415fb6f549e6d00feed3c33..84ae6df6932d50a41147da2570cce3bef90d10a4 100644
+index 1e0e0a896..d8c5b72af 100644
 --- a/src/main/java/io/papermc/paper/adventure/ChatProcessor.java
 +++ b/src/main/java/io/papermc/paper/adventure/ChatProcessor.java
 @@ -317,7 +317,7 @@ public final class ChatProcessor {
@@ -17,3 +20,6 @@ index 965ddeb8f57565d68415fb6f549e6d00feed3c33..84ae6df6932d50a41147da2570cce3be
          }
      }
  
+-- 
+2.53.0.windows.1
+

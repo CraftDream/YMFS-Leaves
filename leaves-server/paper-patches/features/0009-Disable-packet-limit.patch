@@ -1,14 +1,17 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Wed, 19 Jul 2023 19:59:58 +0800
-Subject: [PATCH] Disable packet limit
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 14:44:34 +0800
+Subject: [PATCH 07/14] 0009-Disable-packet-limit
 
+---
+ .../io/papermc/paper/configuration/GlobalConfiguration.java     | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java b/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java
-index e47f279b66b169e2cdf762bb739a261f2acebeb1..c1dfb82fa13055fed9372fbf74d7afcd89609fb7 100644
+index 014f8488a..393498ea6 100644
 --- a/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java
 +++ b/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java
-@@ -272,7 +272,7 @@ public class GlobalConfiguration extends ConfigurationPart {
+@@ -263,7 +263,7 @@ public class GlobalConfiguration extends ConfigurationPart {
              }
  
              public boolean isEnabled() {
@@ -17,3 +20,6 @@ index e47f279b66b169e2cdf762bb739a261f2acebeb1..c1dfb82fa13055fed9372fbf74d7afcd
              }
  
              public enum ViolateAction {
+-- 
+2.53.0.windows.1
+
