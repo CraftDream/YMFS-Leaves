@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 14:45:33 +0800
-Subject: [PATCH] 0010-Replay-Mod-API
+Subject: [PATCH] Replay-Mod-API
 
 
 diff --git a/src/main/java/io/papermc/paper/plugin/manager/PaperEventManager.java b/src/main/java/io/papermc/paper/plugin/manager/PaperEventManager.java

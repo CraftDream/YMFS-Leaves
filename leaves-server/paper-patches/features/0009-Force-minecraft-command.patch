@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 14:45:38 +0800
-Subject: [PATCH] 0011-Force-minecraft-command
+Subject: [PATCH] Force-minecraft-command
 
 
 diff --git a/src/main/java/io/papermc/paper/command/brigadier/bukkit/BukkitBrigForwardingMap.java b/src/main/java/io/papermc/paper/command/brigadier/bukkit/BukkitBrigForwardingMap.java

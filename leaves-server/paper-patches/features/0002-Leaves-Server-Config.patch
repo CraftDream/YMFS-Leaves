@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: LeavesMC CI <ci@leavesmc.org>
 Date: Thu, 10 Dec 2026 14:43:15 +0800
-Subject: [PATCH] 0003-Leaves-Server-Config
+Subject: [PATCH] Leaves-Server-Config
 
 
 diff --git a/src/main/java/io/papermc/paper/SparksFly.java b/src/main/java/io/papermc/paper/SparksFly.java
