@@ -1,53 +1,54 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Mon, 3 Feb 2025 13:51:26 +0800
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 13:15:38 +0800
 Subject: [PATCH] Alternative block placement Protocol
 
-This patch is Powered by
-carpet-extra(https://github.com/gnembon/carpet-extra)
-MasaGadget(https://github.com/plusls/MasaGadget)
-litematica(https://github.com/maruohon/litematica)
+---
+ net/minecraft/world/item/BlockItem.java       |  2 +-
+ .../world/item/StandingAndWallBlockItem.java  |  4 +--
+ net/minecraft/world/level/block/Block.java    | 26 +++++++++++++++++++
+ 3 files changed, 29 insertions(+), 3 deletions(-)
 
 diff --git a/net/minecraft/world/item/BlockItem.java b/net/minecraft/world/item/BlockItem.java
-index 73ce7c82c0bd28c2e43ca40ba35c4603b21375ad..a5d3caab2072b2c9bf8fdcbdb7c52c2dee16cfaf 100644
+index 68f1e94..d52f756 100644
 --- a/net/minecraft/world/item/BlockItem.java
 +++ b/net/minecraft/world/item/BlockItem.java
-@@ -147,7 +147,7 @@ public class BlockItem extends Item {
+@@ -142,7 +142,7 @@ public class BlockItem extends Item {
      }
  
-     protected @Nullable BlockState getPlacementState(BlockPlaceContext context) {
+     protected @Nullable BlockState getPlacementState(final BlockPlaceContext context) {
 -        BlockState stateForPlacement = this.getBlock().getStateForPlacement(context);
 +        BlockState stateForPlacement = this.getBlock().getRealStateForPlacement(context); // Leaves - alternativeBlockPlacement
          return stateForPlacement != null && this.canPlace(context, stateForPlacement) ? stateForPlacement : null;
      }
  
 diff --git a/net/minecraft/world/item/StandingAndWallBlockItem.java b/net/minecraft/world/item/StandingAndWallBlockItem.java
-index d75c95d728efc0b4064f562ca80b68b23883feaf..be685383b8e7c8111e976fc560f16d43d6545a34 100644
+index bb352c4..1f17f96 100644
 --- a/net/minecraft/world/item/StandingAndWallBlockItem.java
 +++ b/net/minecraft/world/item/StandingAndWallBlockItem.java
 @@ -26,14 +26,14 @@ public class StandingAndWallBlockItem extends BlockItem {
  
      @Override
-     protected @Nullable BlockState getPlacementState(BlockPlaceContext context) {
--        BlockState stateForPlacement = this.wallBlock.getStateForPlacement(context);
-+        BlockState stateForPlacement = this.wallBlock.getRealStateForPlacement(context); // Leaves - alternativeBlockPlacement
-         BlockState blockState = null;
+     protected @Nullable BlockState getPlacementState(final BlockPlaceContext context) {
+-        BlockState wallState = this.wallBlock.getStateForPlacement(context);
++        BlockState wallState = this.wallBlock.getRealStateForPlacement(context); // Leaves - alternativeBlockPlacement
+         BlockState stateForPlacement = null;
          LevelReader level = context.getLevel();
-         BlockPos clickedPos = context.getClickedPos();
+         BlockPos pos = context.getClickedPos();
  
          for (Direction direction : context.getNearestLookingDirections()) {
              if (direction != this.attachmentDirection.getOpposite()) {
--                BlockState blockState1 = direction == this.attachmentDirection ? this.getBlock().getStateForPlacement(context) : stateForPlacement;
-+                BlockState blockState1 = direction == this.attachmentDirection ? this.getBlock().getRealStateForPlacement(context) : stateForPlacement; // Leaves - alternativeBlockPlacement
-                 if (blockState1 != null && this.canPlace(level, blockState1, clickedPos)) {
-                     blockState = blockState1;
+-                BlockState possibleState = direction == this.attachmentDirection ? this.getBlock().getStateForPlacement(context) : wallState;
++                BlockState possibleState = direction == this.attachmentDirection ? this.getBlock().getRealStateForPlacement(context) : wallState; // Leaves - alternativeBlockPlacement
+                 if (possibleState != null && this.canPlace(level, possibleState, pos)) {
+                     stateForPlacement = possibleState;
                      break;
 diff --git a/net/minecraft/world/level/block/Block.java b/net/minecraft/world/level/block/Block.java
-index 6d0cdbd52a3bb4e09fd480fa08fa825e987d2a2c..8dd0ddb5fbb43cb0b3d8eb2c715b883d86299dae 100644
+index 35eb733..febf989 100644
 --- a/net/minecraft/world/level/block/Block.java
 +++ b/net/minecraft/world/level/block/Block.java
-@@ -489,6 +489,32 @@ public class Block extends BlockBehaviour implements ItemLike {
-     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+@@ -513,6 +513,32 @@ public class Block extends BlockBehaviour implements ItemLike {
+     public void stepOn(final Level level, final BlockPos pos, final BlockState onState, final Entity entity) {
      }
  
 +    // Leaves start - alternativeBlockPlacement
@@ -76,6 +77,9 @@ index 6d0cdbd52a3bb4e09fd480fa08fa825e987d2a2c..8dd0ddb5fbb43cb0b3d8eb2c715b883d
 +    }
 +    // Leaves end - alternativeBlockPlacement
 +
-     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+     public @Nullable BlockState getStateForPlacement(final BlockPlaceContext context) {
          return this.defaultBlockState();
      }
+-- 
+2.53.0.windows.1
+
