@@ -1,14 +1,17 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Sat, 17 Jun 2023 15:20:28 +0800
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Thu, 10 Dec 2026 13:29:13 +0800
 Subject: [PATCH] Despawn enderman with block
 
+---
+ net/minecraft/world/entity/monster/Enderman.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/net/minecraft/world/entity/monster/EnderMan.java b/net/minecraft/world/entity/monster/EnderMan.java
-index 916a15dda74c1a68bdcb4c890ec56e4a60befb9f..0c251d07e206a687a8d7d34a06075747e3a4fc65 100644
---- a/net/minecraft/world/entity/monster/EnderMan.java
-+++ b/net/minecraft/world/entity/monster/EnderMan.java
-@@ -451,7 +451,7 @@ public class EnderMan extends Monster implements NeutralMob {
+diff --git a/net/minecraft/world/entity/monster/Enderman.java b/net/minecraft/world/entity/monster/Enderman.java
+index 24085db..88d992f 100644
+--- a/net/minecraft/world/entity/monster/Enderman.java
++++ b/net/minecraft/world/entity/monster/Enderman.java
+@@ -449,7 +449,7 @@ public class Enderman extends Monster implements NeutralMob {
  
      @Override
      public boolean requiresCustomPersistence() {
@@ -16,4 +19,7 @@ index 916a15dda74c1a68bdcb4c890ec56e4a60befb9f..0c251d07e206a687a8d7d34a06075747
 +        return super.requiresCustomPersistence() || (!org.leavesmc.leaves.LeavesConfig.modify.despawnEndermanWithBlock && this.getCarriedBlock() != null); // Leaves - despawn enderman with block
      }
  
-     static class EndermanFreezeWhenLookedAt extends Goal {
+     private static class EndermanFreezeWhenLookedAt extends Goal {
+-- 
+2.53.0.windows.1
+
