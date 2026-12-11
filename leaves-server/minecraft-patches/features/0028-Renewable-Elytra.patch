@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: violetc <58360096+s-yh-china@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:17:54 +0800
+Subject: [PATCH] Renewable Elytra
+
+
+diff --git a/net/minecraft/world/entity/monster/Phantom.java b/net/minecraft/world/entity/monster/Phantom.java
+index 99b5d4aab158e32fb9f940bb66489179527adb76..5728801f6e9e84abdbad98a29e7129f7d3d11c21 100644
+--- a/net/minecraft/world/entity/monster/Phantom.java
++++ b/net/minecraft/world/entity/monster/Phantom.java
+@@ -221,6 +221,19 @@ public class Phantom extends Mob implements Enemy {
+         return targetConditions.test(level, this, target);
+     }
+ 
++    // Leaves start - renewable elytra
++    @Override
++    protected void dropFromLootTable(final ServerLevel level, final DamageSource source, final boolean playerKilled) {
++        super.dropFromLootTable(level, source, playerKilled);
++        if (org.leavesmc.leaves.LeavesConfig.modify.renewableElytra > 0.0D) {
++            if (source.getEntity() instanceof Shulker && this.random.nextDouble() < org.leavesmc.leaves.LeavesConfig.modify.renewableElytra) {
++                net.minecraft.world.item.ItemStack item = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA);
++                item.setDamageValue(431);
++                this.spawnAtLocation(level, item);
++            }
++        }
++    }
++    // Leaves end - renewable elytra
+     private enum AttackPhase {
+         CIRCLE,
+         SWOOP;
+

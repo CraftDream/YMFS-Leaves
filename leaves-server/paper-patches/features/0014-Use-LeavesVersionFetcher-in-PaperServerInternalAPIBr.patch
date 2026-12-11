@@ -1,0 +1,21 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 23:48:31 +0800
+Subject: [PATCH] Use LeavesVersionFetcher in
+ PaperServerInternalAPIBridge.getVersionFetcher
+
+
+diff --git a/src/main/java/io/papermc/paper/PaperServerInternalAPIBridge.java b/src/main/java/io/papermc/paper/PaperServerInternalAPIBridge.java
+index 1f0ad3f6855adbc65a2f975e83846d0a3fd271c6..593055710703d6fe6efa9afff4b9187909300c9a 100644
+--- a/src/main/java/io/papermc/paper/PaperServerInternalAPIBridge.java
++++ b/src/main/java/io/papermc/paper/PaperServerInternalAPIBridge.java
+@@ -203,7 +203,7 @@ public class PaperServerInternalAPIBridge implements InternalAPIBridge {
+ 
+     @Override
+     public VersionFetcher getVersionFetcher() {
+-        return new PaperVersionFetcher();
++        return new org.leavesmc.leaves.util.LeavesVersionFetcher(); // Leaves - use Leaves version fetcher
+     }
+ 
+     @Override
+

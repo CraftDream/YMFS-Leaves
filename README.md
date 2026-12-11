@@ -15,7 +15,7 @@ Leaves
 ## How To (Server Admins)
 Leaves use the same leavesclip(paperclip fork) jar system that Paper uses.
 
-You can download the latest build (1.21.x) of Leaves by going [here](https://github.com/LeavesMC/Leaves/releases/latest)
+You can download the latest build (26.x) of Leaves by going [here](https://github.com/LeavesMC/Leaves/releases/latest)
 
 You can also [build it yourself](#building).
 
@@ -30,7 +30,7 @@ maven {
 }
 
 dependencies {
-    compileOnly("org.leavesmc.leaves:leaves-api:1.21.10-R0.1-SNAPSHOT")
+    compileOnly("org.leavesmc.leaves:leaves-api:26.3-R0.1-SNAPSHOT")
 }
  ```
 
@@ -40,7 +40,7 @@ Each time you want to update your dependency, you must re-build Leaves.
 Leaves-Server:
 ```kotlin
 dependencies {
-    compileOnly("org.leavesmc.leaves:leaves:1.21.10-R0.1-SNAPSHOT")
+    compileOnly("org.leavesmc.leaves:leaves:26.3-R0.1-SNAPSHOT")
 }
  ```
 

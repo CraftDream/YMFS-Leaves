@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fortern <blueten.ki@gmail.com>
+Date: Thu, 10 Dec 2026 13:55:21 +0800
+Subject: [PATCH] Placing locked hopper no longer send NC updates
+
+
+diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
+index 4e8c6c205ead4b2a4cd3315e9767d560492ef291..25f8c297e43263a31da5de40cd3b07b0ab36b56c 100644
+--- a/net/minecraft/world/level/Level.java
++++ b/net/minecraft/world/level/Level.java
+@@ -1173,7 +1173,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+             }
+ 
+             if ((updateFlags & Block.UPDATE_NEIGHBORS) != 0) {
+-                this.updateNeighborsAt(pos, oldState.getBlock());
++                // Leaves start - Placing locked hopper doesn't send NC updates.
++                if (!(blockState.getBlock() instanceof net.minecraft.world.level.block.HopperBlock) || blockState.getValue(net.minecraft.world.level.block.HopperBlock.ENABLED)) {
++                    this.updateNeighborsAt(pos, oldState.getBlock());
++                }
++                // Leaves end - Placing locked hopper doesn't send NC updates.
+                 if (!this.isClientSide() && blockState.hasAnalogOutputSignal()) {
+                     this.updateNeighbourForOutputSignal(pos, blockState.getBlock());
+                 }
+

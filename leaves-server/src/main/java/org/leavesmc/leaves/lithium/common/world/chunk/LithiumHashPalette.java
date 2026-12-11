@@ -2,8 +2,6 @@
 
 package org.leavesmc.leaves.lithium.common.world.chunk;
 
-import ca.spottedleaf.moonrise.patches.fast_palette.FastPalette;
-import ca.spottedleaf.moonrise.patches.fast_palette.FastPaletteData;
 import it.unimi.dsi.fastutil.HashCommon;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import net.minecraft.CrashReport;
@@ -29,7 +27,7 @@ import static it.unimi.dsi.fastutil.Hash.FAST_LOAD_FACTOR;
  * {@link LithiumHashPalette#idFor(Object, PaletteResize)} through using a faster backing map and reducing pointer chasing.
  */
 @NullMarked
-public final class LithiumHashPalette<T> extends HashMapPalette<T> implements Palette<T>, FastPalette<T> {
+public final class LithiumHashPalette<T> extends HashMapPalette<T> implements Palette<T> {
     private static final int ABSENT_VALUE = -1;
 
     private final int indexBits;
@@ -66,12 +64,10 @@ public final class LithiumHashPalette<T> extends HashMapPalette<T> implements Pa
         this.table.defaultReturnValue(ABSENT_VALUE);
     }
 
-    // Leaves start - Leaf - Sync moonrise changes
-    @Override
-    public T[] moonrise$getRawPalette(final FastPaletteData<T> container) {
-        return this.entries;
-    }
-    // Leaves end - Leaf - Sync moonrise changes
+    // 26.3 migration: Moonrise no longer exposes the `FastPalette` / `FastPaletteData` interface
+    // (it was replaced by the self-contained `FastHashMapPalette` class). `moonrise$getRawPalette` has
+    // no supertype to override anymore, and nothing in PalettedContainer consumes it, so the override
+    // is dropped. LithiumHashPalette still functions as a HashMapPalette-backed Palette via idFor/valueFor.
 
     @Override
     public int idFor(T obj, PaletteResize<T> paletteResize) {

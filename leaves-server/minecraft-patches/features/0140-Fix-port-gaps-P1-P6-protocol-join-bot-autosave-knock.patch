@@ -1,0 +1,129 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 21:05:18 +0800
+Subject: [PATCH] Fix port gaps P1-P6 (protocol join, bot autosave/knockback,
+ no-chat-sign, doClick placeholder, creative-fly isPickable)
+
+
+diff --git a/net/minecraft/commands/arguments/ArgumentSignatures.java b/net/minecraft/commands/arguments/ArgumentSignatures.java
+index 78aa03db8aa8b0aa927145c26f72ff31d98653da..5da1d65e95190e8e88e2a0620f1b8e3a9465808e 100644
+--- a/net/minecraft/commands/arguments/ArgumentSignatures.java
++++ b/net/minecraft/commands/arguments/ArgumentSignatures.java
+@@ -14,7 +14,7 @@ public record ArgumentSignatures(List<ArgumentSignatures.Entry> entries) {
+     private static final int MAX_ARGUMENT_COUNT = 8;
+     private static final int MAX_ARGUMENT_NAME_LENGTH = 16;
+     public static final StreamCodec<ByteBuf, ArgumentSignatures> STREAM_CODEC = StreamCodec.composite(
+-        ArgumentSignatures.Entry.STREAM_CODEC.apply(ByteBufCodecs.list(8)), ArgumentSignatures::entries, ArgumentSignatures::new
++        ArgumentSignatures.Entry.STREAM_CODEC.apply(ByteBufCodecs.list(8)), ArgumentSignatures::entries, entries -> new ArgumentSignatures(org.leavesmc.leaves.LeavesConfig.mics.noChatSign ? java.util.List.of() : entries)
+     );
+ 
+     public static ArgumentSignatures signCommand(final SignableCommand<?> command, final ArgumentSignatures.Signer signer) {
+diff --git a/net/minecraft/network/protocol/game/ServerboundChatPacket.java b/net/minecraft/network/protocol/game/ServerboundChatPacket.java
+index b758f2d913b5539362d228b04d4c9bb87e8c8482..7565ded0cbf6305046b15c6bee057c39f740a8f0 100644
+--- a/net/minecraft/network/protocol/game/ServerboundChatPacket.java
++++ b/net/minecraft/network/protocol/game/ServerboundChatPacket.java
+@@ -23,7 +23,7 @@ public record ServerboundChatPacket(String message, Instant timeStamp, long salt
+         ServerboundChatPacket::signature,
+         LastSeenMessages.Update.STREAM_CODEC,
+         ServerboundChatPacket::lastSeenMessages,
+-        ServerboundChatPacket::new
++        (message, timeStamp, salt, signature, lastSeenMessages) -> new ServerboundChatPacket(message, timeStamp, salt, org.leavesmc.leaves.LeavesConfig.mics.noChatSign ? java.util.Optional.<net.minecraft.network.chat.MessageSignature>empty() : signature, lastSeenMessages)
+     );
+ 
+     @Override
+diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
+index 263180729a18f9036791ebb46386bf3f1f351deb..c40cb2fb98ac679c4a791e3337147dc8b8f521e0 100644
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -1624,6 +1624,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+             this.isSaving = true;
+             if (playerSaveInterval > 0) {
+                 this.playerList.saveAll(playerSaveInterval);
++                org.leavesmc.leaves.bot.BotList.INSTANCE.saveAllResumeBots(playerSaveInterval); // Leaves - resident fakeplayer
+             }
+             if (fullSave) {
+                 this.saveGlobalData(false);
+diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+index a9cbe449c74273146ceb0e84557e8c575bfbf481..677c0052c8425877160de9ed6f51c3836e030758 100644
+--- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+@@ -378,7 +378,13 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+     }
+ 
+     public void send(final Packet<?> packet) {
+-        this.send(packet, null);
++        // Leaves start - rebuild ClientboundPlayerChatPacket
++        Packet<?> toSend = packet;
++        if (org.leavesmc.leaves.LeavesConfig.mics.noChatSign && toSend instanceof net.minecraft.network.protocol.game.ClientboundPlayerChatPacket chat) {
++            toSend = new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(chat.chatType().decorate(chat.unsignedContent().orElseGet(() -> net.minecraft.network.chat.Component.literal(chat.body().content()))), false);
++        }
++        // Leaves end - rebuild ClientboundPlayerChatPacket
++        this.send(toSend, null);
+     }
+ 
+     public void send(final Packet<?> packet, final @Nullable ChannelFutureListener listener) {
+diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
+index 5d99cef84e07344d755153a55959652154c50839..057e42b7b90d8c6ac6030a1a0c7db36de6e48547 100644
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -378,6 +378,8 @@ public abstract class PlayerList {
+             return;
+         }
+ 
++        org.leavesmc.leaves.protocol.core.LeavesProtocolManager.handlePlayerJoin(player); // Leaves - protocol
++
+         final net.kyori.adventure.text.Component jm = playerJoinEvent.joinMessage();
+ 
+         if (jm != null && !jm.equals(net.kyori.adventure.text.Component.empty())) { // Paper - Adventure
+diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
+index 6c5d14302e28870ed9e67cecd938921743e61332..e213cfd3c455ca7297a7fc7df880d63bfe7aa41e 100644
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -1271,7 +1271,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+             // Paper end - Configurable sprint interruption on attack
+         }
+ 
+-        if (entity instanceof ServerPlayer serverPlayer && entity.syncVelocity) {
++        if ((entity instanceof ServerPlayer serverPlayer && !(entity instanceof org.leavesmc.leaves.bot.ServerBot)) && entity.syncVelocity) { // Leaves - bot knockback
+             // CraftBukkit start - Add Velocity Event
+             boolean cancelled = false;
+             org.bukkit.entity.Player player = (org.bukkit.entity.Player) entity.getBukkitEntity();
+@@ -1875,7 +1875,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+ 
+     @Override
+     public boolean isPickable() {
+-        return !this.isSpectator() && super.isPickable();
++        return !this.isCreativeFlyOrSpectator() && super.isPickable(); // Leaves - creative no clip
+     }
+ 
+     @Override
+diff --git a/net/minecraft/world/inventory/AbstractContainerMenu.java b/net/minecraft/world/inventory/AbstractContainerMenu.java
+index af3fe4cea8ee0877f735bbafc51185b26389b398..78e97cbaafb25f13c8236a1f7ce8aba6676c43e6 100644
+--- a/net/minecraft/world/inventory/AbstractContainerMenu.java
++++ b/net/minecraft/world/inventory/AbstractContainerMenu.java
+@@ -407,8 +407,24 @@ public abstract class AbstractContainerMenu {
+         }
+     }
+ 
++    // Leaves start - doClick check
++    private boolean doClickCheck(int slotIndex, Player player) {
++        if (slotIndex < 0) {
++            return true;
++        }
++        Slot slot = this.getSlot(slotIndex);
++        ItemStack itemStack = slot.getItem();
++        net.minecraft.world.item.component.CustomData customData = itemStack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
++        if (customData != null && customData.contains("Leaves.Gui.Placeholder")) {
++            return !customData.copyTag().getBoolean("Leaves.Gui.Placeholder").orElse(false);
++        }
++        return true;
++    }
++    // Leaves end - doClick check
++
+     private void doClick(final int slotIndex, final int buttonNum, final ContainerInput containerInput, final Player player) {
+         Inventory inventory = player.getInventory();
++        if (!doClickCheck(slotIndex, player)) return; // Leaves - doClick check
+         if (containerInput == ContainerInput.QUICK_CRAFT) {
+             int expectedStatus = this.quickcraftStatus;
+             this.quickcraftStatus = getQuickcraftHeader(buttonNum);
+

@@ -1,0 +1,21 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 19:28:07 +0800
+Subject: [PATCH] Add ServerGamePacketListenerImpl guard to no-chat-sign
+ send(Packet) rebuild (faithful to 0015)
+
+
+diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+index 9bd80cb205206999745a6b3117cbcc046180f710..0ea64a170ce1968c957ce06e948c2a7ffc67da7a 100644
+--- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+@@ -381,7 +381,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+     public void send(final Packet<?> packet) {
+         // Leaves start - rebuild ClientboundPlayerChatPacket
+         Packet<?> toSend = packet;
+-        if (org.leavesmc.leaves.LeavesConfig.mics.noChatSign && toSend instanceof net.minecraft.network.protocol.game.ClientboundPlayerChatPacket chat) {
++        if (org.leavesmc.leaves.LeavesConfig.mics.noChatSign && this instanceof net.minecraft.server.network.ServerGamePacketListenerImpl && toSend instanceof net.minecraft.network.protocol.game.ClientboundPlayerChatPacket chat) {
+             toSend = new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(chat.chatType().decorate(chat.unsignedContent().orElseGet(() -> net.minecraft.network.chat.Component.literal(chat.body().content()))), false);
+         }
+         // Leaves end - rebuild ClientboundPlayerChatPacket
+

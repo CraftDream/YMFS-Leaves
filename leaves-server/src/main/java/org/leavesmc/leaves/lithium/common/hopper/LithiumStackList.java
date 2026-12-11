@@ -28,6 +28,8 @@ import org.leavesmc.leaves.lithium.api.inventory.LithiumDefaultedList;
 import org.leavesmc.leaves.lithium.common.block.entity.inventory_change_tracking.InventoryChangeTracker;
 import org.leavesmc.leaves.lithium.common.util.change_tracking.ChangeSubscriber;
 
+import java.util.List;
+
 public class LithiumStackList extends NonNullList<ItemStack> implements LithiumDefaultedList, ChangeSubscriber.CountChangeSubscriber<ItemStack> {
     final int maxCountPerStack;
 
@@ -43,6 +45,7 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
     LithiumDoubleStackList parent; //only used for double chests
 
     InventoryChangeTracker inventoryModificationCallback;
+
 
     public LithiumStackList(NonNullList<ItemStack> original, int maxCountPerStack) {
         super(original.list, ItemStack.EMPTY);

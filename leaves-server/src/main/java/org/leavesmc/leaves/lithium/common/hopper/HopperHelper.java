@@ -19,6 +19,7 @@ package org.leavesmc.leaves.lithium.common.hopper;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.Container;
@@ -29,8 +30,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.jetbrains.annotations.Nullable;
+import org.leavesmc.leaves.lithium.api.inventory.LithiumTransferConditionInventory;
 import org.leavesmc.leaves.lithium.common.util.DirectionConstants;
 import org.leavesmc.leaves.lithium.common.world.WorldHelper;
 
@@ -40,7 +44,7 @@ public class HopperHelper {
 
     public static boolean tryMoveSingleItem(Container to, ItemStack stack, @Nullable Direction fromDirection) {
         ItemStack transferChecker;
-        if (to.lithium$itemInsertionTestRequiresStackSize1()) {
+        if (to instanceof LithiumTransferConditionInventory transferCondition && transferCondition.lithium$itemInsertionTestRequiresStackSize1()) {
             transferChecker = stack.copy();
             transferChecker.setCount(1);
         } else {
@@ -157,12 +161,28 @@ public class HopperHelper {
                 for (Direction direction : DirectionConstants.ALL) {
                     BlockPos offsetPos = pos.relative(direction);
                     //Directly get the block entity instead of getting the block state first. Maybe that is faster, maybe not.
-                    BlockEntity hopper = blockEntities != null ? blockEntities.get(offsetPos) : level.lithium$getLoadedExistingBlockEntity(offsetPos);
-                    if (hopper instanceof HopperBlockEntity hopperBlockEntity) {
-                        hopperBlockEntity.lithium$invalidateCacheOnNeighborUpdate(direction == Direction.DOWN);
+                    BlockEntity hopper = blockEntities != null ? blockEntities.get(offsetPos) : getLoadedExistingBlockEntity(level, offsetPos);
+                    if (hopper instanceof HopperBlockEntity hopperBlockEntity && hopperBlockEntity instanceof UpdateReceiver updateReceiver) {
+                        updateReceiver.lithium$invalidateCacheOnNeighborUpdate(direction == Direction.DOWN);
                     }
                 }
             }
         }
+    }
+
+    private static @Nullable BlockEntity getLoadedExistingBlockEntity(Level level, BlockPos pos) {
+        if (level.isOutsideBuildHeight(pos)) {
+            return null;
+        }
+        ChunkAccess chunk = level.getChunk(
+            SectionPos.blockToSectionCoord(pos.getX()),
+            SectionPos.blockToSectionCoord(pos.getZ()),
+            ChunkStatus.FULL,
+            false
+        );
+        if (chunk instanceof LevelChunk levelChunk) {
+            return levelChunk.getBlockEntity(pos);
+        }
+        return null;
     }
 }

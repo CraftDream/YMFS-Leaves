@@ -1,9 +1,10 @@
 package org.leavesmc.leaves.protocol.jade.util;
 
 import com.google.common.collect.Lists;
-import net.minecraft.advancements.criterion.ItemPredicate;
+import net.minecraft.advancements.predicates.ItemPredicate;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -20,9 +21,10 @@ import org.leavesmc.leaves.protocol.jade.tool.ShearsToolHandler;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Function;
 
 public class LootTableMineableCollector {
+
+    // 26.3 已补 condition/value 的 public 可见性补丁（0143），此处直接访问。
 
     private final HolderGetter<LootTable> lootRegistry;
     private final ItemStack toolItem;
@@ -30,6 +32,15 @@ public class LootTableMineableCollector {
     public LootTableMineableCollector(HolderGetter<LootTable> lootRegistry, ItemStack toolItem) {
         this.lootRegistry = lootRegistry;
         this.toolItem = toolItem;
+    }
+
+
+    private static Optional<Holder<LootItemCondition>> getCondition(LootPoolEntryContainer entry) {
+        return entry.condition;
+    }
+
+    private static HolderSet<LootTable> getNestedTables(NestedLootTable entry) {
+        return entry.value;
     }
 
     public static @NotNull List<Block> execute(HolderGetter<LootTable> lootRegistry, ItemStack toolItem) {
@@ -50,18 +61,18 @@ public class LootTableMineableCollector {
         return list;
     }
 
-    public static boolean isCorrectConditions(@NotNull List<LootItemCondition> conditions, ItemStack toolItem) {
-        if (conditions.size() != 1) {
+    public static boolean isCorrectConditions(@NotNull Optional<Holder<LootItemCondition>> optionalCondition, ItemStack toolItem) {
+        if (optionalCondition.isEmpty()) {
             return false;
         }
 
-        LootItemCondition condition = conditions.getFirst();
+        LootItemCondition condition = optionalCondition.get().value();
         if (condition instanceof MatchTool(Optional<ItemPredicate> predicate)) {
             ItemPredicate itemPredicate = predicate.orElse(null);
             return itemPredicate != null && itemPredicate.test(toolItem);
         } else if (condition instanceof AnyOfCondition anyOfCondition) {
-            for (LootItemCondition child : anyOfCondition.terms) {
-                if (isCorrectConditions(List.of(child), toolItem)) {
+            for (Holder<LootItemCondition> child : anyOfCondition.terms) {
+                if (isCorrectConditions(Optional.of(child), toolItem)) {
                     return true;
                 }
             }
@@ -99,10 +110,14 @@ public class LootTableMineableCollector {
                 }
             }
         } else if (entry instanceof NestedLootTable nestedLootTable) {
-            LootTable lootTable = nestedLootTable.contents.map($ -> lootRegistry.get($).map(Holder::value).orElse(null), Function.identity());
-            return doLootTable(lootTable);
+            for (Holder<LootTable> nestedTable : getNestedTables(nestedLootTable)) {
+                if (doLootTable(nestedTable.value())) {
+                    return true;
+                }
+            }
+            return false;
         } else {
-            return isCorrectConditions(entry.conditions, toolItem);
+            return isCorrectConditions(getCondition(entry), toolItem);
         }
         return false;
     }

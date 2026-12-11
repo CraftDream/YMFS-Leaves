@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: violetc <58360096+s-yh-china@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:55:21 +0800
+Subject: [PATCH] Make Item tick vanilla
+
+
+diff --git a/net/minecraft/world/entity/item/ItemEntity.java b/net/minecraft/world/entity/item/ItemEntity.java
+index c746c961df9b0fde43539b1419d3c8dd2df1fc03..46d85b2a41eb735f9494961afe469197255e66a9 100644
+--- a/net/minecraft/world/entity/item/ItemEntity.java
++++ b/net/minecraft/world/entity/item/ItemEntity.java
+@@ -127,6 +127,9 @@ public class ItemEntity extends Entity implements TraceableEntity {
+     // Paper start - EAR 2
+     @Override
+     public void inactiveTick() {
++        // Leaves start - vanilla
++        this.tick();
++        /*
+         super.inactiveTick();
+         if (this.pickupDelay > 0 && this.pickupDelay != 32767) {
+             this.pickupDelay--;
+@@ -144,6 +147,8 @@ public class ItemEntity extends Entity implements TraceableEntity {
+             // CraftBukkit end
+             this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
+         }
++         */
++        // Leaves end - vanilla
+     }
+     // Paper end - EAR 2
+ 
+

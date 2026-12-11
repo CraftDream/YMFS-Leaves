@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 22:00:52 +0800
+Subject: [PATCH] Fix lossy adaptations: 0036 Squid setSeed guard, 0029 loot
+ fields public (drop reflection)
+
+
+diff --git a/net/minecraft/world/entity/animal/squid/Squid.java b/net/minecraft/world/entity/animal/squid/Squid.java
+index 11e3b1546e97beee7d6e702441ed28763ac25763..456f2a78c01ba617c2feb93d60d75c95b039adce 100644
+--- a/net/minecraft/world/entity/animal/squid/Squid.java
++++ b/net/minecraft/world/entity/animal/squid/Squid.java
+@@ -52,6 +52,7 @@ public class Squid extends AgeableWaterCreature {
+ 
+     public Squid(final EntityType<? extends Squid> type, final Level level) {
+         super(type, level);
++        if (org.leavesmc.leaves.LeavesConfig.modify.useVanillaRandom) this.random.setSeed(this.getId()); // Paper - Share random for entities to make them more random // Leaves - vanilla plz
+         this.tentacleSpeed = 1.0F / (this.random.nextFloat() + 1.0F) * 0.2F;
+     }
+ 
+diff --git a/net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer.java b/net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer.java
+index 849db0938441745a89fb6a1458d154c898ba6c57..4ec7514d178786ce73dd2c7dfc5b2b67fa9dc453 100644
+--- a/net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer.java
++++ b/net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer.java
+@@ -19,7 +19,7 @@ import net.minecraft.world.level.storage.loot.predicates.ConditionUserBuilder;
+ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+ 
+ public abstract class LootPoolEntryContainer implements ComposableEntryContainer, Validatable {
+-    protected final Optional<Holder<LootItemCondition>> condition;
++    public final Optional<Holder<LootItemCondition>> condition; // Leaves - private -> public
+     protected final Optional<Holder<LootItemFunction>> modifier;
+ 
+     protected LootPoolEntryContainer(final Optional<Holder<LootItemCondition>> condition, final Optional<Holder<LootItemFunction>> modifier) {
+diff --git a/net/minecraft/world/level/storage/loot/entries/NestedLootTable.java b/net/minecraft/world/level/storage/loot/entries/NestedLootTable.java
+index dbd606f430ec8e33b1b30f4d3ecc65c2d3313782..30b0ff5354b3186fd350e76688ee316b35e5396e 100644
+--- a/net/minecraft/world/level/storage/loot/entries/NestedLootTable.java
++++ b/net/minecraft/world/level/storage/loot/entries/NestedLootTable.java
+@@ -18,7 +18,7 @@ public class NestedLootTable extends ExpandableContainerBase {
+     public static final MapCodec<NestedLootTable> MAP_CODEC = RecordCodecBuilder.mapCodec(
+         i -> i.group(LootTable.LIST_CODEC.fieldOf("value").forGetter(e -> e.value)).and(expandableFields(i)).apply(i, NestedLootTable::new)
+     );
+-    private final HolderSet<LootTable> value;
++    public final HolderSet<LootTable> value; // Leaves - private -> public
+ 
+     private NestedLootTable(
+         final HolderSet<LootTable> value,
+

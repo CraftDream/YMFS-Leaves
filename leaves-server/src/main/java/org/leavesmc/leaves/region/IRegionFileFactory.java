@@ -1,6 +1,7 @@
 package org.leavesmc.leaves.region;
 
 import net.minecraft.world.level.chunk.storage.RegionFile;
+import net.minecraft.world.level.chunk.storage.RegionFileStorage;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -12,8 +13,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
-
-import static net.minecraft.world.level.chunk.storage.RegionFileStorage.REGION_SHIFT;
 
 public class IRegionFileFactory {
 
@@ -44,13 +43,13 @@ public class IRegionFileFactory {
 
     @NotNull
     public static String getFirstRegionFileName(final int chunkX, final int chunkZ) {
-        return "r." + (chunkX >> REGION_SHIFT) + "." + (chunkZ >> REGION_SHIFT) + regionArguments.getFirst();
+        return "r." + (chunkX >> RegionFileStorage.REGION_SHIFT) + "." + (chunkZ >> RegionFileStorage.REGION_SHIFT) + regionArguments.getFirst();
     }
 
     @NotNull
     public static List<String> getRegionFileName(final int chunkX, final int chunkZ) {
         List<String> fileNames = new ArrayList<>();
-        String regionName = "r." + (chunkX >> REGION_SHIFT) + "." + (chunkZ >> REGION_SHIFT);
+        String regionName = "r." + (chunkX >> RegionFileStorage.REGION_SHIFT) + "." + (chunkZ >> RegionFileStorage.REGION_SHIFT);
         for (String argument : regionArguments) {
             fileNames.add(regionName + argument);
         }
@@ -73,7 +72,8 @@ public class IRegionFileFactory {
 
         switch (extension) {
             case "mca" -> {
-                return new RegionFile(info, filePath, folder, sync);
+                // RegionFile implements IRegionFile via the 0084 port (patch 0137); plain upcast.
+                return (IRegionFile) new RegionFile(info, filePath, folder, sync);
             }
             case "linear" -> {
                 return new LinearRegionFile(filePath, LeavesConfig.region.linear.version, LeavesConfig.region.linear.compressionLevel);

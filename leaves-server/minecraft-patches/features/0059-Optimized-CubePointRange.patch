@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: violetc <58360096+s-yh-china@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:49:38 +0800
+Subject: [PATCH] Optimized CubePointRange
+
+
+diff --git a/net/minecraft/world/phys/shapes/CubePointRange.java b/net/minecraft/world/phys/shapes/CubePointRange.java
+index 72bb3bb29f2a1b06371589ed9bfea85de8046d50..ddc74db549df268fd41abce10ecd78cd74d3a896 100644
+--- a/net/minecraft/world/phys/shapes/CubePointRange.java
++++ b/net/minecraft/world/phys/shapes/CubePointRange.java
+@@ -4,6 +4,8 @@ import it.unimi.dsi.fastutil.doubles.AbstractDoubleList;
+ 
+ public class CubePointRange extends AbstractDoubleList {
+     private final int parts;
++    private final int size; // Leaves - replace parts by size in CubePointRange
++    private final double scale; // Leaves - replace division by multiplication in CubePointRange
+ 
+     public CubePointRange(final int parts) {
+         if (parts <= 0) {
+@@ -11,15 +13,23 @@ public class CubePointRange extends AbstractDoubleList {
+         }
+ 
+         this.parts = parts;
++        this.size = parts + 1; // Leaves - replace parts by size in CubePointRange
++        this.scale = 1.0D / parts; // Leaves - replace division by multiplication in CubePointRange
+     }
+ 
+     @Override
+     public double getDouble(final int index) {
+-        return (double)index / this.parts;
++        // Leaves start - replace division by multiplication in CubePointRange
++        if (!org.leavesmc.leaves.LeavesConfig.performance.optimizedCubePointRange) {
++            return (double)index / (double)this.parts;
++        } else {
++            return index * this.scale;
++        }
++        // Leaves end - replace division by multiplication in CubePointRange
+     }
+ 
+     @Override
+     public int size() {
+-        return this.parts + 1;
++        return !org.leavesmc.leaves.LeavesConfig.performance.optimizedCubePointRange ? this.parts + 1 : this.size; // Leaves - replace parts by size in CubePointRange
+     }
+ }
+

@@ -1,0 +1,19 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CraftDream <47418954+CraftDream@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 00:10:48 +0800
+Subject: [PATCH] Remove unused PaperVersionFetcher import
+
+
+diff --git a/src/main/java/io/papermc/paper/PaperServerInternalAPIBridge.java b/src/main/java/io/papermc/paper/PaperServerInternalAPIBridge.java
+index 593055710703d6fe6efa9afff4b9187909300c9a..afe76ad3fd4b258bc8f5ee7554b616024699af38 100644
+--- a/src/main/java/io/papermc/paper/PaperServerInternalAPIBridge.java
++++ b/src/main/java/io/papermc/paper/PaperServerInternalAPIBridge.java
+@@ -1,7 +1,6 @@
+ package io.papermc.paper;
+ 
+ import com.destroystokyo.paper.PaperSkinParts;
+-import com.destroystokyo.paper.PaperVersionFetcher;
+ import com.destroystokyo.paper.SkinParts;
+ import com.destroystokyo.paper.util.VersionFetcher;
+ import com.google.common.base.Preconditions;
+

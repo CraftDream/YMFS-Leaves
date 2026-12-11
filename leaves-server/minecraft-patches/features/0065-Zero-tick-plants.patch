@@ -1,0 +1,86 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: violetc <58360096+s-yh-china@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:51:44 +0800
+Subject: [PATCH] Zero tick plants
+
+
+diff --git a/net/minecraft/world/level/block/BambooStalkBlock.java b/net/minecraft/world/level/block/BambooStalkBlock.java
+index 57f0ab50c2eb22701bc709baba5a1e053757bfa1..443e7b2f371fbbaf622c0c7c73a49055ee52dc87 100644
+--- a/net/minecraft/world/level/block/BambooStalkBlock.java
++++ b/net/minecraft/world/level/block/BambooStalkBlock.java
+@@ -101,6 +101,10 @@ public class BambooStalkBlock extends Block implements BonemealableBlock {
+     protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
+         if (!state.canSurvive(level, pos)) {
+             level.destroyBlock(pos, true);
++            // Leaves start - zero tick plants
++        } else if (org.leavesmc.leaves.LeavesConfig.modify.oldMC.zeroTickPlants) {
++            this.randomTick(state, level, pos, random);
++            // Leaves end - zero tick plants
+         }
+     }
+ 
+diff --git a/net/minecraft/world/level/block/CactusBlock.java b/net/minecraft/world/level/block/CactusBlock.java
+index 687f7bca0a546bb4dc7942194a76088a07e36770..5b64dd4b8dfd010b40a498342f20ead04175d13f 100644
+--- a/net/minecraft/world/level/block/CactusBlock.java
++++ b/net/minecraft/world/level/block/CactusBlock.java
+@@ -40,6 +40,10 @@ public class CactusBlock extends Block {
+     protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
+         if (!state.canSurvive(level, pos)) {
+             level.destroyBlock(pos, true);
++            // Leaves start - zero tick plants
++        } else if (org.leavesmc.leaves.LeavesConfig.modify.oldMC.zeroTickPlants) {
++            this.randomTick(state, level, pos, random);
++            // Leaves end - zero tick plants
+         }
+     }
+ 
+diff --git a/net/minecraft/world/level/block/ChorusFlowerBlock.java b/net/minecraft/world/level/block/ChorusFlowerBlock.java
+index 4b2f1868ebd07b97a4900ea55aa31226a2d2e263..8b241af24eb20f8cf76659e9a9873c30bdaaab1d 100644
+--- a/net/minecraft/world/level/block/ChorusFlowerBlock.java
++++ b/net/minecraft/world/level/block/ChorusFlowerBlock.java
+@@ -36,6 +36,9 @@ public class ChorusFlowerBlock extends Block {
+     protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
+         if (!state.canSurvive(level, pos)) {
+             level.destroyBlock(pos, true);
++        } else if (org.leavesmc.leaves.LeavesConfig.modify.oldMC.zeroTickPlants) {
++            this.randomTick(state, level, pos, random);
++            // Leaves end - zero tick plants
+         }
+     }
+ 
+diff --git a/net/minecraft/world/level/block/GrowingPlantHeadBlock.java b/net/minecraft/world/level/block/GrowingPlantHeadBlock.java
+index 4fd9e6bb598afdebfda4828e9f18afe556057f63..018daa481fa62b3aa273236df1a6d2de0a2884a8 100644
+--- a/net/minecraft/world/level/block/GrowingPlantHeadBlock.java
++++ b/net/minecraft/world/level/block/GrowingPlantHeadBlock.java
+@@ -156,4 +156,15 @@ public abstract class GrowingPlantHeadBlock extends GrowingPlantBlock implements
+     protected GrowingPlantHeadBlock getHeadBlock() {
+         return this;
+     }
++
++    // Leaves start - zero tick plants
++    @Override
++    public void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
++        if (!state.canSurvive(world, pos)) {
++            world.destroyBlock(pos, true);
++        } else if (org.leavesmc.leaves.LeavesConfig.modify.oldMC.zeroTickPlants) {
++            this.randomTick(state, world, pos, random);
++        }
++    }
++    // Leaves end - zero tick plants
+ }
+diff --git a/net/minecraft/world/level/block/SugarCaneBlock.java b/net/minecraft/world/level/block/SugarCaneBlock.java
+index b7bc0151fa6b01ed4814ca2050daa63f5b5b05a1..e6b963cf697b90efed8e36bc6a3c9d05b79b41d2 100644
+--- a/net/minecraft/world/level/block/SugarCaneBlock.java
++++ b/net/minecraft/world/level/block/SugarCaneBlock.java
+@@ -36,6 +36,10 @@ public class SugarCaneBlock extends Block {
+     protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
+         if (!state.canSurvive(level, pos)) {
+             level.destroyBlock(pos, true);
++            // Leaves start - zero tick plants
++        } else if (org.leavesmc.leaves.LeavesConfig.modify.oldMC.zeroTickPlants) {
++            this.randomTick(state, level, pos, random);
++            // Leaves end - zero tick plants
+         }
+     }
+ 
+

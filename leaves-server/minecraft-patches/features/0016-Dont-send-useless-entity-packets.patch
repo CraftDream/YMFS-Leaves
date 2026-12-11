@@ -1,27 +1,32 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Sun, 14 Aug 2022 00:00:51 +0800
+Date: Thu, 10 Dec 2026 14:09:09 +0800
 Subject: [PATCH] Dont send useless entity packets
 
-This patch is Powered by Purpur(https://github.com/PurpurMC/Purpur)
 
 diff --git a/net/minecraft/server/level/ServerEntity.java b/net/minecraft/server/level/ServerEntity.java
-index 3a817c92147bb78c60238f3ddc1644b721aed7a2..8f6b7ec2f2294ac5845b8f6fb94959e9a11d6329 100644
+index 48eaad3bf8093d921812a126a9414b23d1fd5bf8..758624ff19f42ff5263e684b77c1b66903b398bb 100644
 --- a/net/minecraft/server/level/ServerEntity.java
 +++ b/net/minecraft/server/level/ServerEntity.java
-@@ -188,6 +188,11 @@ public class ServerEntity {
-                     } else if (flag) {
-                         packet = new ClientboundMoveEntityPacket.Rot(this.entity.getId(), b, b1, this.entity.onGround());
-                         flag4 = true;
-+                        // Leaves start - dont send useless entity packets
-+                        if (org.leavesmc.leaves.LeavesConfig.performance.dontSendUselessEntityPackets && isUselessPacket(packet)) {
-+                            packet = null;
-+                        }
-+                        // Leaves end - dont send useless entity packets
-                     }
-                 } else {
-                     packet = new ClientboundMoveEntityPacket.PosRot(this.entity.getId(), (short)l, (short)l1, (short)l2, b, b1, this.entity.onGround());
-@@ -300,6 +305,21 @@ public class ServerEntity {
+@@ -287,7 +287,16 @@ public class ServerEntity {
+                     : new ClientboundMoveEntityPacket.Pos(this.entity.getId(), encodedDelta, this.entity.onGround());
+             }
+         } else {
+-            return shouldSendRotation ? new ClientboundMoveEntityPacket.Rot(this.entity.getId(), yRotn, xRotn, this.entity.onGround()) : null;
++            if (!shouldSendRotation) {
++                return null;
++            }
++            MovementPacket<ClientGamePacketListener> rotPacket = new ClientboundMoveEntityPacket.Rot(this.entity.getId(), yRotn, xRotn, this.entity.onGround());
++            // Leaves start - dont send useless entity packets
++            if (org.leavesmc.leaves.LeavesConfig.performance.dontSendUselessEntityPackets && this.isUselessPacket(rotPacket)) {
++                return null;
++            }
++            // Leaves end - dont send useless entity packets
++            return rotPacket;
+         }
+     }
+ 
+@@ -344,6 +353,35 @@ public class ServerEntity {
          this.positionCodec.setBase(this.entity.position());
      }
  
@@ -29,17 +34,32 @@ index 3a817c92147bb78c60238f3ddc1644b721aed7a2..8f6b7ec2f2294ac5845b8f6fb94959e9
 +    private boolean isUselessPacket(Packet<?> possibleUselessPacket) {
 +        if (possibleUselessPacket instanceof ClientboundMoveEntityPacket packet) {
 +            if (possibleUselessPacket instanceof ClientboundMoveEntityPacket.Pos) {
-+                return packet.getXa() == 0 && packet.getYa() == 0 && packet.getZa() == 0;
++                return hasNoPositionDelta(packet.getPositionDelta());
 +            } else if (possibleUselessPacket instanceof ClientboundMoveEntityPacket.PosRot) {
-+                return packet.getXa() == 0 && packet.getYa() == 0 && packet.getZa() == 0 && packet.getYRot() == 0 && packet.getXRot() == 0;
++                return hasNoPositionDelta(packet.getPositionDelta()) && packet.getYRot() == 0.0F && packet.getXRot() == 0.0F;
 +            } else if (possibleUselessPacket instanceof ClientboundMoveEntityPacket.Rot) {
-+                return packet.getYRot() == 0 && packet.getXRot() == 0;
++                return packet.getYRot() == 0.0F && packet.getXRot() == 0.0F;
 +            }
++        }
++        return false;
++    }
++
++    private static boolean hasNoPositionDelta(VecDelta delta) {
++        if (delta instanceof VecDelta.Linear linear) {
++            return linear.xa() == 0 && linear.ya() == 0 && linear.za() == 0;
++        } else if (delta instanceof VecDelta.Stepped stepped) {
++            for (VecDelta.Stepped.DeltaStep step : stepped.steps()) {
++                if (step.xa() != 0 || step.ya() != 0 || step.za() != 0) {
++                    return false;
++                }
++            }
++            return true;
 +        }
 +        return false;
 +    }
 +    // Leaves end - dont send useless entity packets
 +
-     public void removePairing(ServerPlayer player) {
-         this.entity.stopSeenByPlayer(player);
-         player.connection.send(new ClientboundRemoveEntitiesPacket(this.entity.getId()));
+     public void removePairing(final ServerPlayer player) {
+         // Paper start - Rework map holder tracking
+         if (this.mapFrameViewers.remove(player)) {
+

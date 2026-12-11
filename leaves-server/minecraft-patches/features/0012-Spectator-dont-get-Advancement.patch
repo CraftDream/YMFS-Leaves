@@ -1,17 +1,17 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Sat, 25 Jun 2022 18:04:35 +0800
+Date: Thu, 10 Dec 2026 13:05:16 +0800
 Subject: [PATCH] Spectator dont get Advancement
 
 
 diff --git a/net/minecraft/server/PlayerAdvancements.java b/net/minecraft/server/PlayerAdvancements.java
-index cd968c6971d054d9b66a0eaea4753a51ebb75b02..80d7227cb889fd3ef5d8563a00af5f3219b4496a 100644
+index 8b229f0e0d8eda2d8719b361c7057e4d45135133..73822850e82924c18fa72c197f0ab18ba66889f5 100644
 --- a/net/minecraft/server/PlayerAdvancements.java
 +++ b/net/minecraft/server/PlayerAdvancements.java
-@@ -166,6 +166,11 @@ public class PlayerAdvancements {
+@@ -167,6 +167,11 @@ public class PlayerAdvancements {
      }
  
-     public boolean award(AdvancementHolder advancement, String criterionKey) {
+     public boolean award(final AdvancementHolder holder, final String criterion) {
 +        // Leaves start - spectator don't get advancement
 +        if (org.leavesmc.leaves.LeavesConfig.modify.spectatorDontGetAdvancement && player.gameMode.getGameModeForPlayer() == net.minecraft.world.level.GameType.SPECTATOR) {
 +            return false;
@@ -20,3 +20,4 @@ index cd968c6971d054d9b66a0eaea4753a51ebb75b02..80d7227cb889fd3ef5d8563a00af5f32
          // Leaves start - bot can't get advancement
          if (player instanceof org.leavesmc.leaves.bot.ServerBot) {
              return false;
+

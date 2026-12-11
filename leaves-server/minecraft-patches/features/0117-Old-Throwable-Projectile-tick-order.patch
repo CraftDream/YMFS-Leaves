@@ -1,0 +1,69 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: violetc <58360096+s-yh-china@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 13:51:48 +0800
+Subject: [PATCH] Old Throwable Projectile tick order
+
+
+diff --git a/net/minecraft/world/entity/projectile/ThrowableProjectile.java b/net/minecraft/world/entity/projectile/ThrowableProjectile.java
+index 787addf20375517333f2b75f20aff026c5b953d1..7948d816bb9062cd8422cb144d636589db01ce1b 100644
+--- a/net/minecraft/world/entity/projectile/ThrowableProjectile.java
++++ b/net/minecraft/world/entity/projectile/ThrowableProjectile.java
+@@ -43,23 +43,43 @@ public abstract class ThrowableProjectile extends Projectile {
+     @Override
+     public void tick() {
+         this.handleFirstTickBubbleColumn();
+-        this.applyGravity();
+-        this.applyInertia();
+-        HitResult result = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+-        Vec3 newPosition;
+-        if (result.getType() != HitResult.Type.MISS) {
+-            newPosition = result.getLocation();
++        // Leaves start - old-throwable-projectile-tick-order // TODO - ?
++        if (org.leavesmc.leaves.LeavesConfig.modify.oldMC.oldThrowableProjectileTickOrder) {
++            super.tick();
++            HitResult hitResultOnMoveVector = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
++            if (hitResultOnMoveVector.getType() != HitResult.Type.MISS) {
++                this.preHitTargetOrDeflectSelf(hitResultOnMoveVector); // CraftBukkit - projectile hit event
++            }
++
++            Vec3 vec3 = this.getDeltaMovement();
++            double d = this.getX() + vec3.x;
++            double e = this.getY() + vec3.y;
++            double f = this.getZ() + vec3.z;
++            this.updateRotation();
++            this.applyInertia();
++            this.applyGravity();
++            this.setPos(d, e, f);
++            this.applyEffectsFromBlocks();
+         } else {
+-            newPosition = this.position().add(this.getDeltaMovement());
+-        }
++            this.applyGravity();
++            this.applyInertia();
++            HitResult result = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
++            Vec3 newPosition;
++            if (result.getType() != HitResult.Type.MISS) {
++                newPosition = result.getLocation();
++            } else {
++                newPosition = this.position().add(this.getDeltaMovement());
++            }
+ 
+-        this.setPos(newPosition);
+-        this.updateRotation();
+-        this.applyEffectsFromBlocks();
+-        super.tick();
+-        if (result.getType() != HitResult.Type.MISS && this.isAlive()) {
+-            this.preHitTargetOrDeflectSelf(result); // CraftBukkit - projectile hit event
++            this.setPos(newPosition);
++            this.updateRotation();
++            this.applyEffectsFromBlocks();
++            super.tick();
++            if (result.getType() != HitResult.Type.MISS && this.isAlive()) {
++                this.preHitTargetOrDeflectSelf(result); // CraftBukkit - projectile hit event
++            }
+         }
++        // Leaves end - old-throwable-projectile-tick-order
+     }
+ 
+     private void applyInertia() {
+

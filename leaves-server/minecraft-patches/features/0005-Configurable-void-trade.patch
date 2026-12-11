@@ -1,14 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Wed, 26 Jan 2022 17:20:54 +0800
+Date: Thu, 10 Dec 2026 00:47:38 +0800
 Subject: [PATCH] Configurable void trade
 
 
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index dc65503a2d785d64d37b76b0303f51cf66d9769a..9cb40d4f0ceabadb95f473e96029bd57a2b09204 100644
+index 032af705f18c72daa94d6b9afd6bce991d0aa090..a76a7471aad650bba3c670554e0da2237501922e 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -2846,7 +2846,7 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
+@@ -3147,7 +3147,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              // Spigot start
              if (entity.getBukkitEntity() instanceof org.bukkit.inventory.InventoryHolder && (!(entity instanceof ServerPlayer) || entity.getRemovalReason() != Entity.RemovalReason.KILLED)) { // SPIGOT-6876: closeInventory clears death message
                  // Paper start - Fix merchant inventory not closing on entity removal
@@ -18,27 +18,28 @@ index dc65503a2d785d64d37b76b0303f51cf66d9769a..9cb40d4f0ceabadb95f473e96029bd57
                  }
                  // Paper end - Fix merchant inventory not closing on entity removal
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index d9c49cb3394891b824dc2a77c5e8d50366643fef..c5dac6310dc82d4e5d9cc9df79f943bfb235c083 100644
+index 7c21b7390ad471c21865fea380710bfcc386ddb7..4aa6802c3237bfd0275934807434efad5b9551fc 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
-@@ -474,7 +474,7 @@ public abstract class PlayerList {
+@@ -476,7 +476,7 @@ public abstract class PlayerList {
                  player.stopRiding();
-                 rootVehicle.getPassengersAndSelf().forEach(entity -> {
+                 vehicle.getPassengersAndSelf().forEach(e -> {
                      // Paper start - Fix villager boat exploit
--                    if (entity instanceof net.minecraft.world.entity.npc.villager.AbstractVillager villager) {
-+                    if (!org.leavesmc.leaves.LeavesConfig.modify.oldMC.voidTrade && entity instanceof net.minecraft.world.entity.npc.villager.AbstractVillager villager) { // Leaves - configurable void trade
+-                    if (e instanceof net.minecraft.world.entity.npc.villager.AbstractVillager villager) {
++                    if (!org.leavesmc.leaves.LeavesConfig.modify.oldMC.voidTrade && e instanceof net.minecraft.world.entity.npc.villager.AbstractVillager villager) { // Leaves - configurable void trade
                          final net.minecraft.world.entity.player.Player human = villager.getTradingPlayer();
                          if (human != null) {
                              villager.setTradingPlayer(null);
 diff --git a/net/minecraft/world/inventory/MerchantMenu.java b/net/minecraft/world/inventory/MerchantMenu.java
-index 6dfee62a46a5882df7f405e59d762647289d7866..ade7732b638b30ad0ae50605793cbf75754aad0e 100644
+index 200f7b44a0677b2df08c0fafc8c15797101614b4..a00a12d5069ba60007db5876519ae071d1f86400 100644
 --- a/net/minecraft/world/inventory/MerchantMenu.java
 +++ b/net/minecraft/world/inventory/MerchantMenu.java
-@@ -74,6 +74,7 @@ public class MerchantMenu extends AbstractContainerMenu {
+@@ -79,6 +79,7 @@ public class MerchantMenu extends AbstractContainerMenu {
  
      @Override
-     public boolean stillValid(Player player) {
+     public boolean stillValid(final Player player) {
 +        if (org.leavesmc.leaves.LeavesConfig.modify.oldMC.voidTrade) return this.trader.getTradingPlayer() == player; // Leaves - Configurable trading with the void
          if (!checkReachable) return true; // Paper - checkReachable
          return this.trader.stillValid(player);
      }
+

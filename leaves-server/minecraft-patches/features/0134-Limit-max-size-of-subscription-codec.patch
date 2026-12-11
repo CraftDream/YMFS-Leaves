@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumine1909 <133463833+Lumine1909@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 14:02:12 +0800
+Subject: [PATCH] Limit max size of subscription codec
+
+
+diff --git a/net/minecraft/network/protocol/game/ServerboundDebugSubscriptionRequestPacket.java b/net/minecraft/network/protocol/game/ServerboundDebugSubscriptionRequestPacket.java
+index baed6a01ad84cd37933365bbad2ded435a843c3e..31c7fd9294c1bc2540d4af68c920f13aee1d3daf 100644
+--- a/net/minecraft/network/protocol/game/ServerboundDebugSubscriptionRequestPacket.java
++++ b/net/minecraft/network/protocol/game/ServerboundDebugSubscriptionRequestPacket.java
+@@ -11,10 +11,13 @@ import net.minecraft.network.protocol.PacketType;
+ import net.minecraft.util.debug.DebugSubscription;
+ 
+ public record ServerboundDebugSubscriptionRequestPacket(Set<DebugSubscription<?>> subscriptions) implements Packet<ServerGamePacketListener> {
+-    private static final StreamCodec<RegistryFriendlyByteBuf, Set<DebugSubscription<?>>> SET_STREAM_CODEC = ByteBufCodecs.registry(
+-            Registries.DEBUG_SUBSCRIPTION
+-        )
+-        .apply(ByteBufCodecs.collection(ReferenceOpenHashSet::new, 32));
++    // Leaves start - Limit max size of subscription codec
++    private static final StreamCodec<RegistryFriendlyByteBuf, Set<DebugSubscription<?>>> SET_STREAM_CODEC = ByteBufCodecs.collection(
++        ReferenceOpenHashSet::new,
++        ByteBufCodecs.registry(Registries.DEBUG_SUBSCRIPTION),
++        64 // Check total count of subscriptions in DebugSubscriptions every mc update
++    );
++    // Leaves end - Limit max size of subscription codec
+     public static final StreamCodec<RegistryFriendlyByteBuf, ServerboundDebugSubscriptionRequestPacket> STREAM_CODEC = SET_STREAM_CODEC.map(
+         ServerboundDebugSubscriptionRequestPacket::new, ServerboundDebugSubscriptionRequestPacket::subscriptions
+     );
+diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
+index 66bd4cb4bd6cbf3ac31629f7a6fecaeb145f11c8..5d5c7e3f3f571ec1744feb9662f38860d56afdac 100644
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -4518,6 +4518,8 @@ public abstract class Entity
+     }
+ 
+     public boolean canTeleport(final Level from, final Level to) {
++        if (!org.leavesmc.leaves.LeavesConfig.modify.oldMC.allowEntityPortalWithPassenger && (this.isPassenger() || this.isVehicle())) return false; // Leaves - allowEntityPortalWithPassenger
++        if (org.leavesmc.leaves.LeavesConfig.modify.oldMC.enderDragonPartCanUseEndPortal && this instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragonPart) return true; // Leaves - enderDragonPartCanUseEndPortal
+         if (!this.isAlive() || !this.valid) return false; // Paper - Fix item duplication and teleport issues
+         if (from.dimension() == Level.END && to.dimension() == Level.OVERWORLD) {
+             for (Entity passenger : this.getPassengers()) {
+

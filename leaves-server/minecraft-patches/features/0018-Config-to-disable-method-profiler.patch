@@ -1,28 +1,27 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: violetc <58360096+s-yh-china@users.noreply.github.com>
-Date: Mon, 15 Aug 2022 10:18:36 +0800
+Date: Thu, 10 Dec 2026 13:08:40 +0800
 Subject: [PATCH] Config to disable method profiler
 
-This patch is Powered by Pufferfish(https://github.com/pufferfish-gg/Pufferfish)
 
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index f45ad308fc4bcf5647580ad3d46de9a966985790..98f5813f404874a861b31758e74072c31dc2fef2 100644
+index dae4b39b73f2bd31230730c9f3dabb99ab0b65ec..480042f62fd8f442ef7b6dfe6f90cc59b7e02d42 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1334,7 +1334,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1333,7 +1333,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
  
                  // Paper - improve tick loop - done above
  
--                try (Profiler.Scope scope = Profiler.use(this.createProfiler())) {
-+                try (Profiler.Scope scope = org.leavesmc.leaves.LeavesConfig.mics.disableMethodProfiler ? null : Profiler.use(this.createProfiler())) { // Leaves - disable profiler
-                     this.processPacketsAndTick(flag);
-                     ProfilerFiller profilerFiller = Profiler.get();
-                     profilerFiller.push("nextTickWait");
+-                try (Profiler.Scope ignored = Profiler.use(this.createProfiler())) {
++                try (Profiler.Scope ignored = org.leavesmc.leaves.LeavesConfig.mics.disableMethodProfiler ? null : Profiler.use(this.createProfiler())) { // Leaves - disable profiler
+                     this.processPacketsAndTick(sprinting);
+                     ProfilerFiller profiler = Profiler.get();
+                     profiler.push("nextTickWait");
 diff --git a/net/minecraft/util/profiling/Profiler.java b/net/minecraft/util/profiling/Profiler.java
-index 9567003a8ed1a3783b743553ce8f690756da868d..40b169c0f2831f547a4377f119929d6185a94aa8 100644
+index ae5974d304abd7d240453f0376c5fd79359a9585..3eaf86b0fb208f50f6cd19264493827dd35256f7 100644
 --- a/net/minecraft/util/profiling/Profiler.java
 +++ b/net/minecraft/util/profiling/Profiler.java
-@@ -45,6 +45,7 @@ public final class Profiler {
+@@ -49,6 +49,7 @@ public final class Profiler {
      }
  
      public static ProfilerFiller get() {
@@ -30,3 +29,4 @@ index 9567003a8ed1a3783b743553ce8f690756da868d..40b169c0f2831f547a4377f119929d61
          return ACTIVE_COUNT.get() == 0 ? getDefaultFiller() : Objects.requireNonNullElseGet(ACTIVE.get(), Profiler::getDefaultFiller);
      }
  
+

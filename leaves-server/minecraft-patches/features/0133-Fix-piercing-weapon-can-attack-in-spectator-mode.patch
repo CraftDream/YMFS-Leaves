@@ -1,0 +1,20 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumine1909 <133463833+Lumine1909@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 14:01:43 +0800
+Subject: [PATCH] Fix piercing weapon can attack in spectator mode
+
+
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index 513fc9aad68620d66157839a75d887ca2a214fa8..9e3bc3ed116be7ebcb451c2327640d0a7cf25598 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -2016,7 +2016,7 @@ public class ServerGamePacketListenerImpl
+                         }
+ 
+                         PiercingWeapon piercingWeapon = itemInHand.get(DataComponents.PIERCING_WEAPON);
+-                        if (piercingWeapon != null) {
++                        if (piercingWeapon != null && !this.player.isSpectator()) { // Leaves - fix piercing weapon can attack in spectator mode
+                             piercingWeapon.attack(this.player, EquipmentSlot.MAINHAND);
+                         }
+ 
+
