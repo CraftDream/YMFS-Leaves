@@ -1,0 +1,19 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Fri, 11 Dec 2026 13:31:44 +0800
+Subject: [PATCH] Fix N2: PalettedContainer.count() missing return in len>4096
+ branch (double-count + huge alloc)
+
+
+diff --git a/net/minecraft/world/level/chunk/PalettedContainer.java b/net/minecraft/world/level/chunk/PalettedContainer.java
+index b06b711d5ed0f12d4466772caf0145be1c12b8e7..4825b9cb9755b8d499f4e39a1cb63c3638580726 100644
+--- a/net/minecraft/world/level/chunk/PalettedContainer.java
++++ b/net/minecraft/world/level/chunk/PalettedContainer.java
+@@ -578,6 +578,7 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
+                 this.data.storage.getAll(state -> counts.addTo(state, 1));
+                 counts.int2IntEntrySet().forEach(entry -> output.accept(this.data.palette.valueFor(entry.getIntKey()), entry.getIntValue()));
+             }
++            return; // Leaves - large palette already counted above; return to avoid huge short[] alloc + double counting
+         }
+ 
+         short[] counts = new short[len];
