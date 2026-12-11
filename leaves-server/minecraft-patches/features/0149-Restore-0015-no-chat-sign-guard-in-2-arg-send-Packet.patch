@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LeavesMC CI <ci@leavesmc.org>
+Date: Fri, 11 Dec 2026 18:01:15 +0800
+Subject: [PATCH] Restore 0015 no-chat-sign guard in 2-arg send(Packet,
+ listener) (null listener for PlayerChat)
+
+
+diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+index 0db24a6f74c3f9b3b0ee858584f2bc4102673f0d..9bd80cb205206999745a6b3117cbcc046180f710 100644
+--- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+@@ -389,6 +389,14 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+     }
+ 
+     public void send(final Packet<?> packet, final @Nullable ChannelFutureListener listener) {
++        // Leaves start - no ClientboundPlayerChatHeaderPacket and rebuild ClientboundPlayerChatPacket
++        ChannelFutureListener sendListener = listener;
++        if (org.leavesmc.leaves.LeavesConfig.mics.noChatSign) {
++            if (packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerChatPacket && sendListener != null) {
++                sendListener = null;
++            }
++        }
++        // Leaves end - no ClientboundPlayerChatHeaderPacket and rebuild ClientboundPlayerChatPacket
+         // CraftBukkit start
+         if (packet == null) {
+             return;
+@@ -403,7 +411,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+         boolean flush = !this.suspendFlushingOnServerThread || !this.server.isSameThread();
+ 
+         try {
+-            this.connection.send(packet, listener, flush);
++            this.connection.send(packet, sendListener, flush);
+         } catch (Throwable t) {
+             CrashReport report = CrashReport.forThrowable(t, "Sending packet");
+             CrashReportCategory category = report.addCategory("Packet being sent");
