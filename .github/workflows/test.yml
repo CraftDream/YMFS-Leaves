@@ -12,10 +12,12 @@ jobs:
     steps:
       - name: Get repository
         uses: actions/checkout@v4
-      - name: Get JDK 21
+        with:
+          fetch-depth: 0
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          java-version: "21"
+          java-version: "25"
           distribution: "zulu"
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -26,21 +28,18 @@ jobs:
         run: |
           git config --global user.email "ci-test@leavesmc.org"
           git config --global user.name "LeavesMC Test CI"
-      - name: Apply Patches
-        run: ./gradlew applyAllPatches
-      - name: Create Leavesclip Jar
-        run: ./gradlew createMojmapLeavesclipJar
-      - name: Move Jar
+      - name: Reset paperweight cache
         run: |
-          prop() {
-            awk -F= -v key="$1" '$1 == key { val = $2; sub(/[[:space:]]*#.*$/, "", val); gsub(/^[[:space:]]+|[[:space:]]+$/, "", val); print val }' gradle.properties
-          }
-          
-          jarName="leaves-$(prop mcVersion).jar"
-          mv leaves-server/build/libs/leaves-leavesclip-"$(prop version)"-mojmap.jar "$jarName"
-          echo "jar=$jarName" >> "$GITHUB_ENV"
+          rm -rf ~/.gradle/caches/paperweight .gradle/caches/paperweight leaves-server/.gradle/caches/paperweight
+      - name: Apply Patches
+        run: |
+          mkdir -p build
+          ./gradlew applyAllPatchesSequentially --stacktrace
+      - name: Build Bundler Jar
+        run: ./gradlew :leaves-server:createBundlerJar --stacktrace
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.jar }}
-          path: ${{ env.jar }}
+          name: leaves-test
+          path: leaves-server/build/libs/*.jar
+          if-no-files-found: error

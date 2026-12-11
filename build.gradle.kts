@@ -107,6 +107,7 @@ fun readTaskStatus(): Map<String, String> {
 }
 
 fun writeTaskStatus(status: Map<String, String>) {
+    statusFile.parentFile?.mkdirs()
     statusFile.writeText(JsonBuilder(status).toPrettyString())
 }
 
